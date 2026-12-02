@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>REALCOCO · AI PBR Management System | Packing v2026.11.27.2</title>
+<title>REALCOCO · AI PBR Management System | Packing v2026.12.02.1</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -1831,7 +1831,6 @@ function clearPackingFile() {
 // ============================================================
 function buildPackingData() {
   // PACKING_STATE(독립 업로드) 우선, 없으면 STATE.computed(발송추천) 기반
-  const TOLERANCE = 3;
 
   let sourceRecords;
   let getBoxSize;
@@ -1860,6 +1859,20 @@ function buildPackingData() {
 
   const singleBoxes = [];
   const leftoverItems = [];
+  // Exact fraction comparison: mixed boxes must never exceed 100%.
+  function capacityFits(items) {
+    let numerator = 0n, denominator = 1n;
+    for (const item of items) {
+      const d = BigInt(item.boxSize), n = BigInt(item.qty);
+      numerator = numerator * d + n * denominator;
+      denominator *= d;
+      if (numerator > denominator) return false;
+      let a = numerator, b = denominator;
+      while (b) { const t = a % b; a = b; b = t; }
+      numerator /= a; denominator /= a;
+    }
+    return true;
+  }
 
   sourceRecords.forEach(rec => {
     const prod    = rec.product;
@@ -1867,21 +1880,18 @@ function buildPackingData() {
     const boxSize = getBoxSize(prod, opt);
     let left = rec.qty;
 
-    while (left > 0) {
-      if (left <= boxSize + TOLERANCE) {
-        if (left >= boxSize - TOLERANCE) {
-          // ±3 허용 → 단품박스 1개
-          singleBoxes.push({ product: prod, option: opt, qty: left, boxSize, pct: left / boxSize * 100, rec });
-        } else {
-          // 기준보다 너무 적음 → 합포장 대기
-          leftoverItems.push({ product: prod, option: opt, qty: left,
-                               boxSize, pct: left / boxSize * 100, rec });
-        }
-        left = 0;
-      } else {
-        singleBoxes.push({ product: prod, option: opt, qty: boxSize, boxSize, pct: 100, rec });
-        left -= boxSize;
-      }
+    if (!Number.isSafeInteger(boxSize) || boxSize <= 0 ||
+        !Number.isSafeInteger(left) || left < 0) {
+      throw new Error('잘못된 패킹 수량: ' + prod + ' / ' + opt);
+    }
+    // 박스당 기준은 최대 적재량. 허용 오차 없음.
+    while (left >= boxSize) {
+      singleBoxes.push({ product: prod, option: opt, qty: boxSize, boxSize, pct: 100, rec });
+      left -= boxSize;
+    }
+    if (left > 0) {
+      leftoverItems.push({ product: prod, option: opt, qty: left,
+                           boxSize, pct: left / boxSize * 100, rec });
     }
   });
 
@@ -1893,7 +1903,7 @@ function buildPackingData() {
     const box = { items: [], totalPct: 0 };
     const unused = [];
     remaining.forEach(item => {
-      if (box.totalPct + item.pct <= 100.1) {
+      if (capacityFits([...box.items, item])) {
         box.items.push(item);
         box.totalPct += item.pct;
       } else {
@@ -1919,8 +1929,7 @@ function buildPackingData() {
         if (j === i) continue;
         const hbox = comboBoxes[j];
         for (const item of hbox.items) {
-          const rem = hbox.totalPct - item.pct;
-          if (rem + box.totalPct <= 100.1) {
+          if (capacityFits([...hbox.items.filter(x => x !== item), ...box.items])) {
             if (!best || item.pct > best.item.pct) {
               best = { j, item };
             }
@@ -1933,11 +1942,11 @@ function buildPackingData() {
         const swap = best.item;
         // hbox에서 swap 제거
         hbox.items = hbox.items.filter(x => x !== swap);
-        hbox.totalPct = Math.round((hbox.totalPct - swap.pct) * 1000) / 1000;
+        hbox.totalPct = hbox.items.reduce((sum, item) => sum + item.pct, 0);
         // hbox에 저점유 아이템들 추가
         for (const it of box.items) {
           hbox.items.push(it);
-          hbox.totalPct = Math.round((hbox.totalPct + it.pct) * 1000) / 1000;
+          hbox.totalPct += it.pct;
         }
         // swap → 단품박스로 이동
         singleBoxes.push(swap);
