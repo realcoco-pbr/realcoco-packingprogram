@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.16.10</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.16.11</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -3944,9 +3944,10 @@ function bldApplyExtra(data,prev,stock,discount,aboveSku){
     const match=bldExternal(r,stockSku,stockBar);
     // 온더로딩은 외부창고 미운영: 셀러명 또는 WMS 셀러ID를 기준으로 0 고정.
     const isOtr=String(r['셀러명']??'').trim()==='온더로딩'||bldSku(r['셀러ID'])==='44774';
-    r['외부창고']=isOtr?0:bldNum(match?.['외부창고재고']??match?.['외부창고']);
+    const externalValue=isOtr?0:bldNum(match?.['외부창고재고']??match?.['외부창고']);
+    r['외부창고']=externalValue??0;
     if(isOtr)stats.externalFixedZero++;
-    if(r['외부창고']!==null)stats.external++;else stats.missingExternal++;
+    if(externalValue!==null)stats.external++;else stats.missingExternal++;
     const d=bldDiscountFor(p,bldUnique(dopt,bldDiscountKey(r))||bldUnique(dc,sku),r);discountSources[d.source]=(discountSources[d.source]||0)+1;
     r['할인율']=d.rate;r['옵션별 할인가']=d.price;
     if(d.rate!==null)stats.discount++;
@@ -4249,7 +4250,7 @@ async function bldRun(){
       '<div style="background:var(--cream);border-radius:10px;padding:16px 18px;font-size:13px;line-height:1.7">'
       +'<div style="font-weight:700;margin-bottom:6px">✅ 생성 완료 — '+fname+'</div>'
       +'현재시즌(위) <b>'+above.length+'</b>행 · 시즌오프(아래) <b>'+below.length+'</b>행 · 입고예정 <b>'+incoming.length+'</b>행<br>'
-      +'<div style="margin-top:8px">계절감 '+extraStats.season+'행 · 외부창고 '+extraStats.external+'행 · 할인율 '+extraStats.discount+'행 · 옵션별 할인가 '+extraStats.price+'행<br>당일 할인 갱신 '+extraStats.current+'행 / 직전 값 이월 '+extraStats.carry+'행 · 외부창고 미확인 '+extraStats.missingExternal+'행'+(extraStats.externalFixedZero?' (온더로딩 '+extraStats.externalFixedZero+'행 0 고정)':!stockRows.some(r=>Object.hasOwn(r,'외부창고재고')||Object.hasOwn(r,'외부창고'))?' (원본에 외부창고 열 없음)':'')+'</div>'
+      +'<div style="margin-top:8px">계절감 '+extraStats.season+'행 · 외부창고 '+extraStats.external+'행 · 할인율 '+extraStats.discount+'행 · 옵션별 할인가 '+extraStats.price+'행<br>당일 할인 갱신 '+extraStats.current+'행 / 직전 값 이월 '+extraStats.carry+'행 · 외부창고 미확인 → 0 처리 '+extraStats.missingExternal+'행'+(extraStats.externalFixedZero?' (온더로딩 '+extraStats.externalFixedZero+'행 0 고정)':!stockRows.some(r=>Object.hasOwn(r,'외부창고재고')||Object.hasOwn(r,'외부창고'))?' (원본에 외부창고 열 없음)':'')+'</div>'
       +'<div style="margin-top:8px">계절감 근거: '+Object.entries(extraStats.seasonSources).map(([k,v])=>escapeHtml(k)+' '+v+'행').join(' · ')+'<br>할인 원본: '+Object.entries(extraStats.discountSources).map(([k,v])=>escapeHtml(k)+' '+v+'행').join(' · ')+'</div>'
       +'<div style="color:var(--muted);font-size:12px">기준일 '+DCOL+' · 직전 서식 참조 · 검정줄 상단 필터 · 미확인 값은 빈칸</div>'
       +'<div style="margin-top:8px">현재 시즌 계절감 '+above.filter(r=>r['계절감']).length+' / '+above.length+'행</div>'
