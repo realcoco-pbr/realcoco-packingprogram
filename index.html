@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>REALCOCO · AI PBR Management System | Packing DEMO v2026.12.16.1</title>
+<title>REALCOCO · AI PBR Management System | Packing DEMO v2026.12.16.2</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -661,6 +661,7 @@
       <li><div class="nav-item" data-tab="insights"><span class="nav-icon">🔍</span> 인사이트</div></li>
       <li><div class="nav-item" data-tab="logistics"><span class="nav-icon">🚚</span> 물류 최적화</div></li>
       <li><div class="nav-item" data-tab="packing"><span class="nav-icon">📦</span> 패킹리스트</div></li>
+      <li><div class="nav-item" data-tab="packing-rules"><span class="nav-icon">⚙️</span> 패킹 수량</div></li>
     </ul>
     
     <div class="sidebar-footer">
@@ -836,7 +837,7 @@
     <!-- ==== PACKING LIST ==== -->
     <div id="tab-packing" class="tab-content">
       <h1>패킹 <em>리스트</em></h1>
-      <p class="page-sub">직진배송 박스패키지 파일을 업로드하면 단품박스 + 합포장을 자동 계산합니다. 발송추천 탭과 무관하게 독립 작동합니다.</p>
+      <p class="page-sub">직진배송 박스패키지 파일을 업로드하면 등록된 패킹 수량 기준으로 단품박스와 합포장을 계산합니다.</p>
 
       <div id="packing-upload-area" style="border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;margin-bottom:20px;cursor:pointer;transition:border-color .2s"
            onclick="document.getElementById('packing-file-input').click()"
@@ -845,7 +846,7 @@
            ondrop="event.preventDefault();this.style.borderColor='var(--line)';handlePackingFileDrop(event)">
         <div style="font-size:32px;margin-bottom:8px">📦</div>
         <div style="font-weight:600;font-size:14px;margin-bottom:4px">직진배송 박스패키지 파일을 여기에 끌어다 놓거나 클릭하세요</div>
-        <div style="font-size:12px;color:var(--muted)">list(2) 시트 + 2번 시트(A열 상품명 · B열 수량 · C열 옵션 조건)가 포함된 .xlsx</div>
+        <div style="font-size:12px;color:var(--muted)">list (2) 시트가 포함된 .xlsx · 패킹 수량 메뉴에서 기준 관리</div>
         <input type="file" id="packing-file-input" accept=".xlsx,.xls" style="display:none"
                onchange="handlePackingFileSelect(this.files[0])">
       </div>
@@ -857,6 +858,44 @@
       </div>
 
       <div id="packing-content"></div>
+    </div>
+
+    <div id="tab-packing-rules" class="tab-content">
+      <h1>패킹 <em>수량</em></h1>
+      <p class="page-sub">상품별 한 박스 최대 수량을 관리합니다. 등록한 기준은 패킹리스트와 발송 추천에 적용됩니다.</p>
+      <style>
+        .pr-field{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;width:100%;background:var(--card);color:var(--ink)}
+        .pr-label{display:block;font-size:12px;font-weight:600;margin-bottom:6px}
+        .pr-form-grid{display:grid;grid-template-columns:minmax(180px,2fr) minmax(200px,2fr) minmax(85px,1fr);gap:16px;align-items:start}
+        .pr-option{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;cursor:pointer}
+        .pr-option:has(input:checked){background:var(--cream);border-color:var(--coral)}
+        .pr-option input{accent-color:var(--coral)}
+        .pr-table{width:100%;border-collapse:collapse;font-size:12px}
+        .pr-table th,.pr-table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+        .pr-table th{background:var(--cream);position:sticky;top:0;z-index:1}
+        .pr-table td:nth-child(3),.pr-table th:nth-child(3){text-align:right}
+        @media(max-width:760px){.pr-form-grid{grid-template-columns:1fr}.pr-table th,.pr-table td{padding:8px 6px}.pr-table .btn{padding:7px 8px}}
+      </style>
+      <div class="card">
+        <h3 id="pr-form-title" style="font-size:15px;margin:0 0 16px">패킹 기준 추가</h3>
+        <form id="pr-form" onsubmit="event.preventDefault();submitPackingRule()">
+          <div class="pr-form-grid">
+            <div><label class="pr-label" for="pr-product">제품명</label><input class="pr-field" id="pr-product" list="pr-products" placeholder="제품명 입력 또는 검색" required><datalist id="pr-products"></datalist></div>
+            <div><span class="pr-label">옵션 키워드</span><div id="pr-keywords" style="display:flex;flex-wrap:wrap;gap:6px"></div><div style="font-size:11px;color:var(--muted);margin-top:6px">미선택 = 기본 · 여러 개 선택 = 모두 포함</div></div>
+            <div><label class="pr-label" for="pr-qty">최대 패킹 수량 (개)</label><input class="pr-field" id="pr-qty" type="number" min="1" step="1" placeholder="예: 20" required></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap"><button class="btn btn-coral" id="pr-submit" type="submit">+ 기준 추가</button><button class="btn btn-outline" type="button" id="pr-cancel" onclick="resetPackingRuleForm()" style="display:none">수정 취소</button><span id="pr-message" role="status" style="font-size:12px"></span></div>
+        </form>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <div><h3 style="font-size:15px;margin:0 0 4px">등록된 패킹 기준</h3><div id="pr-count" style="font-size:12px;color:var(--muted)"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="exportPackingRules()">기준 백업 다운로드</button><button class="btn btn-outline btn-sm" onclick="document.getElementById('pr-import').click()">백업 불러오기</button><input type="file" id="pr-import" accept=".json" hidden onchange="importPackingRules(this)"></div>
+        </div>
+        <p id="pr-storage" style="font-size:12px;color:var(--muted);margin:0 0 12px"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="pr-field" id="pr-search" oninput="renderPackingRules()" placeholder="제품명 검색" style="flex:1;min-width:160px"><select class="pr-field" id="pr-filter" onchange="renderPackingRules()" style="width:auto"><option value="all">전체 조건</option><option value="base">기본</option></select></div>
+        <div style="overflow:auto;max-height:560px"><table class="pr-table"><thead><tr><th>제품명</th><th>옵션 키워드</th><th>최대 수량</th><th>관리</th></tr></thead><tbody id="pr-body"></tbody></table></div>
+      </div>
     </div>
 
     <!-- ==== 직진파일 생성 (BUILDER) ==== -->
@@ -952,6 +991,7 @@ function switchTab(name){
   if (name === 'insights') renderInsights();
   if (name === 'logistics') renderLogistics();
   if (name === 'packing') renderPackingList();
+  if (name === 'packing-rules') renderPackingRules();
   if (name === 'builder') bldInit();
   window.scrollTo(0, 0);
 }
@@ -1155,8 +1195,8 @@ async function handleFile(file){
     }
     STATE.skus = skus;
     
-    // 발송추천에서도 동일한 두 번째 시트 패킹 기준 적용
-    STATE.packing = readPackingRules(wb).rules;
+    // 발송추천에서도 관리 메뉴에 등록된 패킹 기준 적용
+    STATE.packing = getManagedPackingRules();
 
     recalculate();
     
@@ -1575,7 +1615,7 @@ function recalculate(){
     else if (risk === 'MEDIUM') priorityScore = 3000 + shipQty;
     else priorityScore = shipQty;
 
-    const boxSize = resolvePackingSize(STATE.packing, sku['상품명'], sku['옵션정보']);
+    const boxSize = resolvePackingSize(getManagedPackingRules(), sku['상품명'], sku['옵션정보']);
     const boxes = shipQty > 0 ? Math.ceil(shipQty / boxSize) : 0;
 
     return {
@@ -1685,8 +1725,14 @@ function handlePackingFileDrop(e) {
   if (file) handlePackingFileSelect(file);
 }
 
-// 2번 시트 A: 상품명, B: 기본/옵션 수량, C: 옵션 조건
-function packingOptionKeys(value, seasonKeys = ['SF', 'W']) {
+// 패킹 기준 관리 — 초기값: 2026-12-16 업로드 파일 2번 시트(여름), 기존 확정 조건 포함
+const PACKING_RULE_KEYWORDS = ['기모','여름','롱','숏','SF','W','SS'];
+const PACKING_RULE_SEED = [{"product":"맬리팬던트니트가디건","keys":[],"qty":10},{"product":"맬리팬던트니트가디건","keys":["SF"],"qty":10},{"product":"맬리팬던트니트가디건","keys":["W"],"qty":8},{"product":"맬리팬던트니트가디건","keys":["SS"],"qty":20},{"product":"UTMOST노아스울핸드메이드숏코트","keys":[],"qty":3},{"product":"UTMOST달리아울떡볶이핸드메이드코트","keys":[],"qty":2},{"product":"UTMOST드로인알파카히든핸드메이드코트","keys":[],"qty":2},{"product":"UTMOST로이든핸드메이드하프코트","keys":[],"qty":3},{"product":"UTMOST비어로브울핸드메이드코트","keys":[],"qty":2},{"product":"UTMOST세일러울핸드메이드코트","keys":[],"qty":2},{"product":"겔다케이블니트조끼","keys":[],"qty":10},{"product":"나이브데님셔츠원피스","keys":[],"qty":15},{"product":"나인티레더자켓","keys":[],"qty":5},{"product":"낸시스퀘어넥나시블라우스","keys":[],"qty":25},{"product":"넘버드스트라이트셔츠","keys":[],"qty":20},{"product":"네츄럴코튼숏팬츠","keys":[],"qty":20},{"product":"넬리아코튼스커트","keys":[],"qty":15},{"product":"노든베이직티셔츠","keys":[],"qty":20},{"product":"노멀핀턱반바지","keys":[],"qty":15},{"product":"노이버점퍼","keys":[],"qty":5},{"product":"니들니트","keys":[],"qty":15},{"product":"니들캐시미어니트","keys":[],"qty":20},{"product":"니쥬보트넥입술니트","keys":[],"qty":20},{"product":"니즈셔츠","keys":[],"qty":20},{"product":"달리실키플레어롱스커트","keys":[],"qty":10},{"product":"데니온와이드데님팬츠","keys":[],"qty":10},{"product":"데먼스트라이프티셔츠","keys":[],"qty":30},{"product":"데얼즈여리핏골지가디건","keys":[],"qty":30},{"product":"데이브싱글울자켓","keys":[],"qty":4},{"product":"데이크떡볶이후드코트","keys":["롱"],"qty":2},{"product":"데이크떡볶이후드코트","keys":["숏"],"qty":3},{"product":"델드버튼티셔츠","keys":[],"qty":15},{"product":"델칸스웨이드자켓","keys":[],"qty":5},{"product":"델티아펀칭나시원피스","keys":[],"qty":15},{"product":"도이벤레더자켓","keys":[],"qty":5},{"product":"도이프후리스반집업맨투맨","keys":[],"qty":4},{"product":"듀얼버튼티셔츠","keys":[],"qty":30},{"product":"드누아니트뷔스티에","keys":[],"qty":30},{"product":"드멜린블라우스","keys":[],"qty":20},{"product":"디오븐랩레이어드팬츠","keys":[],"qty":10},{"product":"디토핀턱롱스커트","keys":[],"qty":15},{"product":"딜라잇크롭셔츠","keys":[],"qty":20},{"product":"라블린캉캉미니스커트","keys":[],"qty":20},{"product":"라비엔브이넥니트","keys":[],"qty":5},{"product":"라이엔타이블라우스","keys":[],"qty":20},{"product":"라일라텐셀레이어드티셔츠","keys":[],"qty":40},{"product":"라티브윈드점퍼","keys":[],"qty":5},{"product":"램언발숄더니트","keys":[],"qty":10},{"product":"러블린레이스골지나시","keys":[],"qty":40},{"product":"러피핀턱크롭블라우스","keys":[],"qty":20},{"product":"레노드블라우스","keys":[],"qty":20},{"product":"레니아크롭바람막이","keys":[],"qty":20},{"product":"레빌레이스치마바지","keys":[],"qty":20},{"product":"레이번레이어링니트","keys":[],"qty":15},{"product":"레이블체크셔츠","keys":[],"qty":20},{"product":"레이첼자수가디건","keys":[],"qty":10},{"product":"레이카하프넥베이직니트","keys":[],"qty":20},{"product":"렌티아플리츠미니스커트","keys":[],"qty":10},{"product":"로그세미부츠컷슬랙스","keys":[],"qty":10},{"product":"로드니스트라이프셔츠","keys":[],"qty":20},{"product":"로디아맨투맨","keys":[],"qty":10},{"product":"로디아반팔맨투맨","keys":[],"qty":15},{"product":"로멜로뷔스티에미니원피스","keys":[],"qty":20},{"product":"로뮤어데일리가디건","keys":[],"qty":15},{"product":"로셀라인셔츠","keys":[],"qty":20},{"product":"로슈오프숄더맨투맨","keys":[],"qty":10},{"product":"로아니레이스나시","keys":[],"qty":50},{"product":"로어스집업자켓","keys":[],"qty":5},{"product":"로에나니트가디건","keys":[],"qty":15},{"product":"로에세미크롭자켓","keys":[],"qty":10},{"product":"로에타레이어드스커트","keys":[],"qty":15},{"product":"로우버스웨이드점퍼","keys":[],"qty":5},{"product":"로웬꽈배기가디건","keys":[],"qty":15},{"product":"로이븐트위드자켓","keys":[],"qty":5},{"product":"로지엘단가라가디건","keys":[],"qty":10},{"product":"로치아스냅버튼가디건","keys":[],"qty":20},{"product":"로피뽀글이조끼","keys":[],"qty":10},{"product":"루마드플리츠스커트","keys":[],"qty":10},{"product":"루밍롱원피스","keys":[],"qty":20},{"product":"루베리리본나시블라우스","keys":[],"qty":25},{"product":"루베인파라슈트와이드팬츠","keys":[],"qty":10},{"product":"루비엘니트가디건","keys":[],"qty":20},{"product":"루빌니트","keys":[],"qty":15},{"product":"루시엘타이블라우스","keys":[],"qty":20},{"product":"루아넬트위드자켓","keys":[],"qty":5},{"product":"루아린셔츠레이어링티셔츠","keys":[],"qty":20},{"product":"루아엘헨리넥티셔츠","keys":[],"qty":40},{"product":"루엘뒷리본블라우스","keys":[],"qty":20},{"product":"루이번프릴블라우스","keys":[],"qty":20},{"product":"루이븐타이브이넥니트","keys":[],"qty":15},{"product":"루프트앞핀턱코튼팬츠","keys":[],"qty":10},{"product":"르네울트위드자켓","keys":[],"qty":5},{"product":"르메이크롭가디건","keys":[],"qty":20},{"product":"르멜린꽈배기니트","keys":[],"qty":6},{"product":"르베인스트라이프오버핏셔츠","keys":[],"qty":20},{"product":"르엔드레더자켓","keys":[],"qty":5},{"product":"르웨인부클트위드자켓","keys":[],"qty":5},{"product":"리마인부츠컷슬랙스","keys":[],"qty":10},{"product":"리벗부츠컷데님팬츠","keys":[],"qty":10},{"product":"리베트트레이닝팬츠","keys":[],"qty":15},{"product":"리브엘셔링캉캉미니원피스","keys":[],"qty":10},{"product":"리븐카라골지니트","keys":[],"qty":15},{"product":"리에나스커트","keys":[],"qty":15},{"product":"리엔티니트뷔스티에","keys":[],"qty":30},{"product":"리엘튜브탑가디건세트","keys":[],"qty":20},{"product":"리프인리본나시블라우스","keys":[],"qty":30},{"product":"릴리안체크원피스","keys":[],"qty":30},{"product":"링고훌셔링미니스커트","keys":[],"qty":15},{"product":"마그넷체크셔츠","keys":[],"qty":20},{"product":"마델라오프숄더니트","keys":[],"qty":15},{"product":"마드엔뷔스티에니트","keys":[],"qty":50},{"product":"마렌슬림핏데일리반팔티","keys":[],"qty":30},{"product":"마론드벨트롱스커트","keys":[],"qty":10},{"product":"마론뷔스티에린넨롱원피스","keys":[],"qty":15},{"product":"마루소니트뷔스티에","keys":[],"qty":30},{"product":"마르소니트뷔스티에","keys":[],"qty":30},{"product":"마린느트위드자켓","keys":[],"qty":5},{"product":"마쉘단가라카라니트","keys":[],"qty":10},{"product":"마이넷라운드가디건","keys":[],"qty":10},{"product":"마일즈가디건","keys":[],"qty":20},{"product":"매그넘미니벌룬나시원피스","keys":[],"qty":20},{"product":"매니브긴팔가디건","keys":[],"qty":20},{"product":"매티후리스자켓","keys":[],"qty":4},{"product":"메르시코튼핀턱롱스커트","keys":[],"qty":10},{"product":"메이블레이스캡나시","keys":[],"qty":40},{"product":"메이비조핀턱팬츠","keys":[],"qty":10},{"product":"메이킹스트라이프셔츠","keys":[],"qty":20},{"product":"메이트레더블루종자켓","keys":[],"qty":5},{"product":"메종심플크롭셔츠","keys":[],"qty":20},{"product":"멜티드니트","keys":[],"qty":8},{"product":"모그아레이어드니트","keys":[],"qty":15},{"product":"모던조이후드집업점퍼","keys":[],"qty":20},{"product":"모드아스트라이프오버핏셔츠","keys":[],"qty":20},{"product":"모드엘카라레더무스탕","keys":[],"qty":3},{"product":"모룬리본뷔스티에블라우스","keys":[],"qty":20},{"product":"모리튼레이어드티셔츠","keys":[],"qty":30},{"product":"모먼트반팔티셔츠","keys":[],"qty":30},{"product":"모먼트후드집업","keys":[],"qty":5},{"product":"모모체크","keys":[],"qty":20},{"product":"모모체크셔츠","keys":[],"qty":20},{"product":"모에르셔츠레이어링티셔츠","keys":[],"qty":20},{"product":"모이그오프숄더니트셔츠","keys":[],"qty":15},{"product":"모이트니트트레이닝세트","keys":[],"qty":5},{"product":"모티브핀턱슬랙스","keys":[],"qty":10},{"product":"모히나단가라티셔츠","keys":[],"qty":30},{"product":"몰리스꽈배기니트","keys":[],"qty":5},{"product":"몰트오프숄더맨투맨","keys":[],"qty":10},{"product":"뮤토자켓","keys":[],"qty":3},{"product":"뮤트싱글숏트렌치코트","keys":[],"qty":5},{"product":"미노브니트","keys":[],"qty":15},{"product":"밀로브하프트렌치코트","keys":[],"qty":5},{"product":"밀키드데일리가디건","keys":[],"qty":15},{"product":"바겐스트라이프니트","keys":[],"qty":15},{"product":"바넨가디건","keys":[],"qty":10},{"product":"바넷체크셔츠","keys":[],"qty":20},{"product":"버블리바스락밴딩팬츠","keys":[],"qty":35},{"product":"베니드셔츠원피스","keys":[],"qty":10},{"product":"베르니단가라기모티셔츠","keys":[],"qty":20},{"product":"베리온라벨셔츠","keys":[],"qty":15},{"product":"베이드옆라인트레이닝팬츠","keys":[],"qty":15},{"product":"벨로롱스커트","keys":[],"qty":10},{"product":"벨로아니트","keys":[],"qty":30},{"product":"벨리아타이블라우스","keys":[],"qty":20},{"product":"벨리오단가라티셔츠","keys":[],"qty":20},{"product":"뷰너뷔스티에블라우스세트","keys":[],"qty":20},{"product":"브라이트셔츠","keys":[],"qty":20},{"product":"브런치보트넥울니트","keys":[],"qty":15},{"product":"블랑트위드자켓","keys":[],"qty":10},{"product":"블렌드스커트","keys":[],"qty":15},{"product":"블릿레이스블라우스","keys":[],"qty":20},{"product":"비네트체크셔츠","keys":[],"qty":20},{"product":"비올라나시가디건세트","keys":[],"qty":15},{"product":"선키스트나시롱원피스","keys":[],"qty":15},{"product":"세노아나시원피스","keys":[],"qty":15},{"product":"세니츠니트","keys":[],"qty":8},{"product":"세레나블라우스","keys":[],"qty":20},{"product":"세르나나시원피스","keys":[],"qty":20},{"product":"세린홀터넥나시","keys":[],"qty":50},{"product":"세인드가디건","keys":[],"qty":10},{"product":"세프오프숄더니트","keys":[],"qty":20},{"product":"셀리아라운드울가디건","keys":[],"qty":15},{"product":"소렌뷔스티에나시블라우스","keys":[],"qty":20},{"product":"소이렌오프숄더맨투맨","keys":[],"qty":15},{"product":"소프하프넥티셔츠","keys":[],"qty":30},{"product":"솜솜케이블울니트","keys":[],"qty":8},{"product":"슈메르블라우스","keys":[],"qty":20},{"product":"스니크카프리팬츠","keys":[],"qty":15},{"product":"스탠다드베이직반팔티셔츠","keys":[],"qty":30},{"product":"스탠다드클린셔츠","keys":[],"qty":20},{"product":"슬러쉬스트링퍼프롱원피스","keys":[],"qty":15},{"product":"슬로티스트라이프니트","keys":[],"qty":10},{"product":"슬리트트레이닝팬츠","keys":[],"qty":5},{"product":"슬릭와이드데님팬츠","keys":[],"qty":10},{"product":"시그니처논페이드데님팬츠","keys":[],"qty":10},{"product":"시드니베이직루즈핏셔츠","keys":[],"qty":20},{"product":"시야울니트뷔스티에","keys":[],"qty":30},{"product":"시즈닝롱스커트","keys":[],"qty":15},{"product":"실비아플레어블라우스","keys":[],"qty":20},{"product":"실피팬던트라운드가디건","keys":[],"qty":30},{"product":"썸데이데일리롱원피스","keys":[],"qty":15},{"product":"씨메르나시롱원피스","keys":[],"qty":10},{"product":"아르보나시블라우스","keys":[],"qty":20},{"product":"아리엔스트라이프니트","keys":[],"qty":15},{"product":"아코스벨트롱스커트","keys":[],"qty":10},{"product":"아틸드슬랙스","keys":[],"qty":10},{"product":"앤드컬러무지티셔츠","keys":[],"qty":20},{"product":"앤디오골지나시","keys":[],"qty":40},{"product":"어도어타이블라우스","keys":[],"qty":20},{"product":"어반트레이닝팬츠","keys":[],"qty":5},{"product":"어반후드집업","keys":[],"qty":5},{"product":"언노잉스트라이프니트","keys":[],"qty":15},{"product":"에니브타이투웨이블라우스","keys":[],"qty":20},{"product":"에디스트릿아사크롭셔츠","keys":[],"qty":20},{"product":"에디트오버핏셔츠","keys":[],"qty":20},{"product":"에르딘트레이닝세트","keys":[],"qty":4},{"product":"에어린타이블라우스","keys":[],"qty":20},{"product":"에일린니트","keys":[],"qty":20},{"product":"엔디투웨이롱원피스","keys":[],"qty":15},{"product":"엘로라운드넥티셔츠","keys":[],"qty":30},{"product":"엘로라운드넥티셔츠","keys":["기모"],"qty":20},{"product":"엘리자모달유넥반팔티셔츠","keys":[],"qty":20},{"product":"엘칸토코듀로이셔츠","keys":[],"qty":10},{"product":"엠피루즈핏브이넥니트","keys":[],"qty":20},{"product":"여리핏써머니트가디건","keys":[],"qty":15},{"product":"오데트데님스커트","keys":[],"qty":10},{"product":"오드리크롭가디건","keys":[],"qty":15},{"product":"오드코듀로이팬츠","keys":[],"qty":10},{"product":"오벤와이드데님팬츠","keys":[],"qty":15},{"product":"오벤와이드데님팬츠","keys":["기모"],"qty":10},{"product":"오브아체크오버핏셔츠","keys":[],"qty":20},{"product":"오즈번블라우스","keys":[],"qty":20},{"product":"올랜드와이드트레이닝슬랙스","keys":[],"qty":10},{"product":"와이즈숏코트","keys":[],"qty":5},{"product":"워밍후드집업가디건","keys":[],"qty":4},{"product":"웨트뽀글이양면자켓","keys":[],"qty":4},{"product":"위얼핀턱슬랙스","keys":[],"qty":15},{"product":"윈터기모폴라티셔츠","keys":[],"qty":20},{"product":"유얼드골지티셔츠","keys":[],"qty":30},{"product":"이너프트위드자켓","keys":[],"qty":20},{"product":"이브베이직가디건","keys":[],"qty":20},{"product":"제니스니트집업가디건","keys":[],"qty":6},{"product":"제니스반집업니트","keys":[],"qty":8},{"product":"젤디슬림티셔츠","keys":[],"qty":20},{"product":"젤로핀턱나시블라우스","keys":[],"qty":10},{"product":"카누아뽀글이맨투맨","keys":[],"qty":4},{"product":"카덴레더블루종자켓","keys":[],"qty":5},{"product":"카델리하프코트","keys":[],"qty":3},{"product":"카로와이드데님팬츠","keys":[],"qty":10},{"product":"카민단가라가디건","keys":[],"qty":15},{"product":"카테인스트라이프팬츠","keys":[],"qty":20},{"product":"칼럼버튼골지니트","keys":[],"qty":15},{"product":"캐린드반목반팔티셔츠","keys":[],"qty":20},{"product":"캘러브점퍼","keys":[],"qty":5},{"product":"커브드앞핀턱와이드팬츠","keys":[],"qty":10},{"product":"커프체크셔츠","keys":[],"qty":20},{"product":"코니엘블라우스","keys":[],"qty":20},{"product":"코데라버뮤다데님팬츠","keys":[],"qty":15},{"product":"코링벌룬나시원피스","keys":[],"qty":10},{"product":"코이튼단가라카라티셔츠","keys":[],"qty":15},{"product":"코튼스판베이직긴팔티셔츠","keys":[],"qty":30},{"product":"코튼스판베이직반팔티셔츠","keys":[],"qty":30},{"product":"콜린스웨이드블루종자켓","keys":[],"qty":5},{"product":"퀸즈블라우스","keys":[],"qty":20},{"product":"큐피블라우스","keys":[],"qty":20},{"product":"크로엔후리스자켓","keys":[],"qty":3},{"product":"클라드가디건","keys":[],"qty":20},{"product":"클래식울니트뷔스티에","keys":[],"qty":30},{"product":"클렌단가라반팔티셔츠","keys":[],"qty":15},{"product":"클로인티셔츠","keys":[],"qty":20},{"product":"클로젯하프레더자켓","keys":[],"qty":5},{"product":"클리너드레이프블라우스","keys":[],"qty":20},{"product":"클리어루즈핏셔츠","keys":[],"qty":20},{"product":"키든스트라이프셔츠","keys":[],"qty":20},{"product":"키엘스트링후드가디건셔츠","keys":[],"qty":15},{"product":"키포투웨이트레이닝세트","keys":[],"qty":8},{"product":"타인즈배색점퍼","keys":[],"qty":5},{"product":"탬버반버튼맨투맨","keys":[],"qty":10},{"product":"테일러크롭자켓","keys":[],"qty":10},{"product":"토글셔링나시블라우스","keys":[],"qty":20},{"product":"토비하트뽀글이자켓","keys":[],"qty":4},{"product":"토엘르울코트","keys":[],"qty":2},{"product":"토토꽈배기반집업니트","keys":[],"qty":8},{"product":"튤립타이블라우스","keys":[],"qty":20},{"product":"트레버체크셔츠","keys":[],"qty":20},{"product":"트루치마레이어드팬츠","keys":[],"qty":10},{"product":"트리마스트라이프셔츠","keys":[],"qty":20},{"product":"파이닝셔링리본블라우스","keys":[],"qty":30},{"product":"파크바스락롤업미니원피스","keys":[],"qty":20},{"product":"패러딘맨투맨","keys":[],"qty":8},{"product":"팬지반목긴팔니트","keys":[],"qty":15},{"product":"페리츠미니스커트","keys":[],"qty":15},{"product":"페이드타이블라우스","keys":[],"qty":20},{"product":"페이런스웨이드점퍼","keys":[],"qty":4},{"product":"페이븐랩리본니트조끼","keys":[],"qty":20},{"product":"페이아텐셀레이어드티셔츠","keys":[],"qty":30},{"product":"페이즈랩롱원피스","keys":[],"qty":20},{"product":"페일셔링캡나시","keys":[],"qty":50},{"product":"펠른레이어드나시블라우스","keys":[],"qty":30},{"product":"펠른레이어드나시원피스","keys":[],"qty":25},{"product":"포니무스탕자켓","keys":[],"qty":2},{"product":"포레드치마바지","keys":[],"qty":15},{"product":"포렌스트라이프셔츠","keys":[],"qty":20},{"product":"포브아부츠컷팬츠","keys":[],"qty":10},{"product":"포스트와이드팬츠","keys":[],"qty":10},{"product":"포엔숏코트","keys":[],"qty":3},{"product":"포이덴레이어드홀터나시","keys":[],"qty":30},{"product":"포이븐핀턱나시블라우스","keys":[],"qty":30},{"product":"포터인오버롤코튼팬츠","keys":[],"qty":15},{"product":"폰타스트라이프니트","keys":[],"qty":8},{"product":"퓨레레이어드블라우스","keys":[],"qty":40},{"product":"퓨리엘캉캉롱스커트","keys":[],"qty":10},{"product":"퓨어나시롱원피스","keys":[],"qty":10},{"product":"프라페셔링나시블라우스","keys":[],"qty":30},{"product":"프리마골지가디건","keys":[],"qty":20},{"product":"프리미엄베니아트위드자켓","keys":[],"qty":3},{"product":"프리코노르딕가디건","keys":[],"qty":8},{"product":"플라넷보송반팔니트","keys":[],"qty":15},{"product":"플랜트부츠컷데님팬츠","keys":[],"qty":10},{"product":"플로나블라우스","keys":[],"qty":20},{"product":"플롯레이어드블라우스","keys":[],"qty":20},{"product":"피넷프릴슬림티셔츠","keys":[],"qty":20},{"product":"피피데님반바지","keys":[],"qty":15},{"product":"필링도트캉캉롱스커트","keys":[],"qty":10},{"product":"하디즌니트","keys":[],"qty":15},{"product":"하무트숏팬츠","keys":[],"qty":15},{"product":"하온랩레이어드팬츠","keys":[],"qty":10},{"product":"하우스더블스티치셔츠","keys":[],"qty":30},{"product":"하임셔링캡나시","keys":[],"qty":50},{"product":"해브스트라이프셔츠","keys":[],"qty":20},{"product":"허쉬코튼와이드팬츠","keys":[],"qty":10},{"product":"헤인자개단추블라우스","keys":[],"qty":20},{"product":"홀리시스루셔츠","keys":[],"qty":20},{"product":"휴그베이직나시","keys":[],"qty":40},{"product":"히스아사크롭셔츠","keys":[],"qty":20},{"product":"히쥬노르딕집업가디건","keys":[],"qty":5},{"product":"히코니트가디건세트","keys":[],"qty":10},{"product":"크로플백트임나시롱원피스","keys":[],"qty":20},{"product":"무이스트링나시원피스","keys":[],"qty":20},{"product":"클라드가디건(여름)","keys":[],"qty":20},{"product":"아루나골지끈나시","keys":[],"qty":50},{"product":"텐버시스루바람막이점퍼","keys":[],"qty":20},{"product":"마이덴리본나시블라우스","keys":[],"qty":25},{"product":"홀리셔츠","keys":[],"qty":20},{"product":"세이른셔츠","keys":[],"qty":20},{"product":"프릴리블라우스","keys":[],"qty":20},{"product":"마코벨롱스커트","keys":[],"qty":10},{"product":"더웨이홀터넥나시","keys":[],"qty":40},{"product":"루베아셔츠","keys":[],"qty":20},{"product":"포딘배색와이드팬츠","keys":[],"qty":10},{"product":"플런딥브이넥니트","keys":[],"qty":20},{"product":"러딘반팔니트","keys":[],"qty":20},{"product":"아칸후드바람막이점퍼","keys":[],"qty":20},{"product":"이르니슬림캡나시","keys":[],"qty":40},{"product":"코엘드와플티셔츠","keys":[],"qty":20},{"product":"디아브홀터넥나시","keys":[],"qty":40},{"product":"런치와이드밴딩팬츠","keys":[],"qty":20},{"product":"카르빈펀칭헨리넥티셔츠","keys":[],"qty":20},{"product":"아토린파라슈트투웨이팬츠","keys":[],"qty":15},{"product":"드온코튼숏팬츠","keys":[],"qty":20},{"product":"드오나보트넥니트","keys":[],"qty":10},{"product":"레치프와이드팬츠","keys":[],"qty":10},{"product":"포니에니트가디건","keys":[],"qty":15},{"product":"글리온롱스커트","keys":[],"qty":10},{"product":"플루엔레이어드스커트","keys":[],"qty":15},{"product":"데이나헨리넥니트","keys":[],"qty":15},{"product":"레비엘랩브이넥니트","keys":[],"qty":15},{"product":"모엘라프릴카라블라우스","keys":[],"qty":20},{"product":"벨루느집업니트","keys":[],"qty":10},{"product":"벨루느집업니트","keys":["여름"],"qty":15},{"product":"시덴하이넥야상자켓","keys":[],"qty":5},{"product":"오르비카라브이넥니트","keys":[],"qty":15},{"product":"체이론스트라이프니트가디건","keys":[],"qty":20},{"product":"헤론헨리넥티셔츠","keys":[],"qty":25},{"product":"히젤니트팬츠가디건세트","keys":[],"qty":10},{"product":"히카야상자켓","keys":[],"qty":5},{"product":"블리엔캐시미어가디건","keys":[],"qty":10},{"product":"아르체타이티셔츠","keys":[],"qty":25},{"product":"글루아텐셀티셔츠","keys":[],"qty":40},{"product":"글루아텐셀티셔츠","keys":["기모"],"qty":20},{"product":"젠트스트라이프티셔츠","keys":[],"qty":20},{"product":"체른오버핏셔츠","keys":[],"qty":20},{"product":"로헤인하프트렌치야상자켓","keys":[],"qty":5},{"product":"테든오버핏야상자켓","keys":[],"qty":5},{"product":"로시에셔링스카프블라우스","keys":[],"qty":20},{"product":"커웨이스웨이드블루종자켓","keys":[],"qty":5},{"product":"드리프레이어드티셔츠세트","keys":[],"qty":30},{"product":"크리벨오버핏셔츠","keys":[],"qty":20},{"product":"아르벨셔링스퀘어넥블라우스","keys":[],"qty":20},{"product":"하렌아가일니트가디건","keys":[],"qty":15},{"product":"플리크랩블라우스","keys":[],"qty":40},{"product":"타르티탑가디건세트","keys":[],"qty":20},{"product":"다엔단가라티셔츠","keys":[],"qty":25},{"product":"유렌하프워크자켓","keys":[],"qty":5},{"product":"제르나브이넥맨투맨","keys":[],"qty":10},{"product":"루아브랩셔츠","keys":[],"qty":15},{"product":"루프딘하렘팬츠","keys":[],"qty":15},{"product":"래닐오버핏래글런티셔츠","keys":[],"qty":30},{"product":"래닐오버핏래글런티셔츠","keys":["기모"],"qty":10},{"product":"로이느슬림핏래글런티셔츠","keys":[],"qty":30},{"product":"리베나타이블라우스","keys":[],"qty":20},{"product":"플리아뷔스티에","keys":[],"qty":40},{"product":"보에르플리츠가디건","keys":[],"qty":20},{"product":"플레논울딥브이니트","keys":[],"qty":10},{"product":"베르뉴버튼딥브이니트","keys":["SF"],"qty":15},{"product":"베르뉴버튼딥브이니트","keys":["W"],"qty":8},{"product":"멜본레이어드티셔츠","keys":[],"qty":20},{"product":"비앤드핀턱슬랙스","keys":[],"qty":10},{"product":"포리느7부티셔츠","keys":[],"qty":20},{"product":"모이나니트뷔스티에","keys":[],"qty":30},{"product":"윌러스데님팬츠","keys":[],"qty":10},{"product":"카딜카고와이드팬츠","keys":[],"qty":10},{"product":"뮤라딘헤링본팬츠","keys":[],"qty":10},{"product":"모엔르비죠코튼팬츠","keys":[],"qty":10},{"product":"다온브와이드데님팬츠","keys":[],"qty":10},{"product":"포이드블루종자켓","keys":[],"qty":5},{"product":"팀포니하프트렌치코트","keys":[],"qty":5},{"product":"러트블루종점퍼","keys":[],"qty":5},{"product":"세르티레더블루종","keys":[],"qty":5},{"product":"카이브오버핏야상자켓","keys":[],"qty":5},{"product":"프로던데님와이드팬츠","keys":[],"qty":10},{"product":"샤론드부츠컷팬츠","keys":[],"qty":10},{"product":"제디하이넥야상점퍼","keys":[],"qty":5},{"product":"세톤하프워크자켓","keys":[],"qty":5},{"product":"벨먼오버핏셔츠","keys":[],"qty":20},{"product":"로딘느집업니트","keys":[],"qty":10},{"product":"베인배색레글런티셔츠","keys":[],"qty":20},{"product":"브이온배색나그랑티셔츠","keys":[],"qty":20},{"product":"아렌딥브이넥버튼니트","keys":[],"qty":10},{"product":"로르하렘팬츠","keys":[],"qty":15},{"product":"헤리든랩셔츠","keys":[],"qty":20},{"product":"밀로앤트렌치코트","keys":[],"qty":5},{"product":"센츠비카프리팬츠","keys":[],"qty":15},{"product":"센츠비카프리팬츠","keys":["기모"],"qty":10},{"product":"테이븐치마바지","keys":[],"qty":15},{"product":"린드아스트라이프니트","keys":[],"qty":15},{"product":"트와딘브이넥니트","keys":[],"qty":15},{"product":"루벨홀터넥나시","keys":[],"qty":50},{"product":"랜디골지나시","keys":[],"qty":50},{"product":"시에나레이스캡나시","keys":[],"qty":40},{"product":"블리엔텐셀티셔츠","keys":[],"qty":40},{"product":"에리브시스루티셔츠","keys":[],"qty":40},{"product":"럼드슬림티셔츠","keys":[],"qty":30},{"product":"리프온스트라이프셔츠","keys":[],"qty":20},{"product":"시에론벨트롱스커트","keys":[],"qty":10},{"product":"컴피7부티셔츠","keys":[],"qty":20},{"product":"브렌다비조롱스커트","keys":[],"qty":10},{"product":"데뮤어셔츠레이어링티셔츠","keys":[],"qty":20},{"product":"루프레이스새틴스커트","keys":[],"qty":20},{"product":"앤서니밴딩와이드팬츠","keys":[],"qty":10},{"product":"카틴니트","keys":[],"qty":15},{"product":"네이블스트라이프니트가디건","keys":[],"qty":10},{"product":"베로카스트랩롱스커트","keys":[],"qty":10},{"product":"모브린브이넥니트","keys":[],"qty":15},{"product":"카밀로헨리넥니트","keys":[],"qty":20},{"product":"라베아타이블라우스","keys":[],"qty":20},{"product":"루에셀레이스캡나시","keys":[],"qty":40},{"product":"르에나드레이프티셔츠","keys":[],"qty":30},{"product":"리젠스트라이프카라니트","keys":[],"qty":15},{"product":"세이빈핀턱프릴블라우스","keys":[],"qty":20},{"product":"로엔즈니트가디건","keys":[],"qty":20},{"product":"어메닝브이넥니트","keys":[],"qty":15},{"product":"크루디홀터넥딥브이니트","keys":[],"qty":10},{"product":"시오니트","keys":["SF"],"qty":15},{"product":"시오니트","keys":["W"],"qty":8},{"product":"퍼밍후드경량패딩","keys":[],"qty":3},{"product":"네론덤블무스탕레더자켓","keys":[],"qty":3},{"product":"벨코르부클하프코트","keys":[],"qty":3},{"product":"루보아무스탕하프코트","keys":[],"qty":3},{"product":"퍼블헤어리퍼가디건","keys":[],"qty":5},{"product":"유로아헤어리니트가디건","keys":[],"qty":5},{"product":"아멜르퍼야상패딩","keys":[],"qty":3},{"product":"마디크숏팬츠","keys":[],"qty":20},{"product":"프에나딥유넥기모맨투맨","keys":[],"qty":8},{"product":"소레브울라운드니트","keys":[],"qty":8},{"product":"코르디플리스반집업","keys":[],"qty":5},{"product":"카베트퍼야상점퍼","keys":[],"qty":3},{"product":"밴디무스탕하프코트","keys":[],"qty":3},{"product":"에버렛하이넥양털야상패딩","keys":[],"qty":3},{"product":"벨리크펀칭레이스스커트","keys":[],"qty":20},{"product":"카에븐레이어드티셔츠","keys":[],"qty":20},{"product":"도아틴숏팬츠","keys":[],"qty":20},{"product":"베논노르딕라운드니트","keys":[],"qty":5},{"product":"루딘코튼스판베이직티셔츠","keys":[],"qty":20},{"product":"피루리버시블플리스점퍼","keys":[],"qty":3},{"product":"베루트니트후드집업","keys":[],"qty":8},{"product":"에트니트","keys":["SF"],"qty":15},{"product":"에트니트","keys":["W"],"qty":8},{"product":"테이플리스팬츠","keys":[],"qty":5},{"product":"하젤버튼딥브이니트","keys":[],"qty":10},{"product":"글루미후드니트가디건","keys":[],"qty":5},{"product":"아르엔레이스니트나시","keys":[],"qty":30},{"product":"라소르벨티드하프코트","keys":[],"qty":3},{"product":"다닐르브이넥니트","keys":[],"qty":10}];
+const PACKING_RULE_STORAGE = 'realcoco.packing.rules.demo.v1';
+let managedPackingRows = null, managedPackingDict = null, packingRuleEditIndex = null;
+let packingStorageStatus = '';
+
+function packingOptionKeys(value, seasonKeys = ['SF','W','SS']) {
   const opt = String(value ?? '').normalize('NFKC').toUpperCase();
   const keys = [];
   for (const key of seasonKeys) {
@@ -1696,53 +1742,178 @@ function packingOptionKeys(value, seasonKeys = ['SF', 'W']) {
   for (const key of ['여름','롱','숏']) if (opt.includes(key)) keys.push(key);
   return keys;
 }
-// Explicit product-specific packing policy requested 2026-11-27.
-const MALLI_PACKING_NAME = '맬리팬던트니트가디건';
-function malliPackingRule() {
-  return {base:10, options:Object.assign(Object.create(null), {SF:10,W:8,SS:20})};
-}
-function readPackingRules(wb) {
-  const name = wb.SheetNames[1];
-  const sheet = name && wb.Sheets[name];
-  const rules = Object.create(null);
-  rules[MALLI_PACKING_NAME] = malliPackingRule();
-  if (!sheet) return { name: '', rules };
-  const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null, range:0});
+function validatePackingRuleRows(rows) {
+  if (!Array.isArray(rows)) throw new Error('패킹 기준 데이터 형식 오류');
+  const result = [], seen = new Set();
   for (const row of rows) {
-    const product = String(row[0] ?? '').trim();
-    const qty = Number(row[1]);
-    if (!product || !Number.isInteger(qty) || qty <= 0) continue;
-    if (product === MALLI_PACKING_NAME) continue; // current explicit policy supersedes old workbook rows
-    const entry = rules[product] || (rules[product] = {base:null, options:Object.create(null)});
-    const condition = String(row[2] ?? '').normalize('NFKC').trim().toUpperCase();
-    if (!condition) { entry.base = qty; continue; }
-    const m = condition.match(/^(.+?)\s+(\d+)(?:개)?$/u) || condition.match(/^(기모|여름|롱|숏)\s*(\d+)(?:개)?$/u);
-    const override = m ? Number(m[2]) : qty;
-    const keys = packingOptionKeys(m ? m[1] : condition);
-    if (!keys.length || !Number.isSafeInteger(override) || override <= 0) throw new Error('잘못된 패킹 조건: ' + product + ' / ' + condition);
-    if (m) entry.base = qty;
-    // Ignore neckline, colour and size. Retain only supported packing keywords.
-    // If a row contains several supported keywords, require all of them.
-    const key = keys.join(' ');
-    if (Object.hasOwn(entry.options, key) && entry.options[key] !== override) {
-      throw new Error('동일 패킹 조건 수량 충돌: ' + product + ' / ' + key + ' (' + entry.options[key] + '개, ' + override + '개)');
-    }
-    entry.options[key] = override;
+    const product = String(row.product ?? '').trim();
+    const qty = Number(row.qty);
+    if (!product || !Number.isSafeInteger(qty) || qty <= 0 || !Array.isArray(row.keys) ||
+        row.keys.some(k => !PACKING_RULE_KEYWORDS.includes(k))) throw new Error('제품명, 옵션 키워드, 양의 정수 수량을 확인하세요.');
+    const keys = PACKING_RULE_KEYWORDS.filter(k => row.keys.includes(k));
+    const id = JSON.stringify([product,keys]);
+    if (seen.has(id)) throw new Error('이미 등록된 동일 제품/조건: ' + product + ' / ' + (keys.join(' + ') || '기본'));
+    seen.add(id);
+    result.push({product,keys,qty});
   }
-  return { name, rules };
+  return result;
+}
+function compilePackingRules(rows) {
+  const dict = Object.create(null);
+  for (const r of rows) {
+    const entry = dict[r.product] || (dict[r.product] = {base:null,options:Object.create(null)});
+    if (r.keys.length) entry.options[r.keys.join(' ')] = r.qty;
+    else entry.base = r.qty;
+  }
+  return dict;
+}
+function getManagedPackingRules() {
+  if (managedPackingDict) return managedPackingDict;
+  managedPackingRows = validatePackingRuleRows(PACKING_RULE_SEED);
+  try {
+    const raw = localStorage.getItem(PACKING_RULE_STORAGE);
+    if (raw !== null) {
+      const saved = JSON.parse(raw);
+      if (saved.version !== 1) throw new Error('지원하지 않는 저장 버전');
+      managedPackingRows = validatePackingRuleRows(saved.rows);
+      packingStorageStatus = '이 브라우저에 저장된 기준 사용 중';
+    } else packingStorageStatus = '초기 등록 기준 사용 중 · 변경 시 이 브라우저에 저장됩니다.';
+  } catch(err) {
+    packingStorageStatus = '브라우저 저장 데이터를 읽을 수 없습니다. 초기값 사용 중 · JSON 백업을 확인하세요.';
+  }
+  managedPackingDict = compilePackingRules(managedPackingRows);
+  return managedPackingDict;
 }
 function resolvePackingSize(rules, product, option) {
   const productName = String(product ?? '').trim();
-  const entry = productName === MALLI_PACKING_NAME ? malliPackingRule() : rules[productName];
+  const entry = rules[productName];
   if (!entry) return 20;
-  const seasonKeys = productName === MALLI_PACKING_NAME ? Object.keys(entry.options) : undefined;
-  const keys = packingOptionKeys(option, seasonKeys);
+  const keys = packingOptionKeys(option);
   const matches = Object.keys(entry.options).map(key => ({key, terms:key.split(' ')}))
     .filter(rule => rule.terms.every(term => keys.includes(term)));
   const specificity = Math.max(0, ...matches.map(rule => rule.terms.length));
   const sizes = [...new Set(matches.filter(rule => rule.terms.length === specificity).map(rule => entry.options[rule.key]))];
   if (sizes.length > 1) throw new Error('패킹 옵션 조건 충돌: ' + product + ' / ' + option);
   return sizes[0] ?? entry.base ?? 20;
+}
+function isPackingRuleMissing(rules, product, option) {
+  const entry = rules[String(product ?? '').trim()];
+  if (!entry) return true;
+  const keys = packingOptionKeys(option);
+  return entry.base == null && !Object.keys(entry.options).some(k => k.split(' ').every(t => keys.includes(t)));
+}
+function commitPackingRules(rows) {
+  const validated = validatePackingRuleRows(rows);
+  const dict = compilePackingRules(validated);
+  // 현재 업로드된 실제 옵션에 충돌하는 조건은 저장 전에 검출
+  for (const r of PACKING_STATE.records) resolvePackingSize(dict,r.product,r.option);
+  for (const r of STATE.skus) resolvePackingSize(dict,r['상품명'],r['옵션정보']);
+  try {
+    localStorage.setItem(PACKING_RULE_STORAGE,JSON.stringify({version:1,rows:validated}));
+    packingStorageStatus = '이 브라우저에 저장됨 · 다른 PC에서는 백업을 불러오세요.';
+  } catch(err) {
+    packingStorageStatus = '브라우저 저장이 제한되어 이번 실행에만 적용됩니다. 기준 백업을 다운로드하세요.';
+  }
+  managedPackingRows = validated;
+  managedPackingDict = dict;
+  PACKING_STATE.boxDict = dict;
+  STATE.packing = dict;
+  if (STATE.skus.length) recalculate();
+  if (PACKING_STATE.records.length) {
+    const el = document.getElementById('packing-file-rows');
+    if (el) el.textContent = 'SKU ' + PACKING_STATE.records.length + '개 · 박스당수량 ' + Object.keys(dict).length + '종 (프로그램 등록 기준)';
+  }
+}
+function packingRuleMessage(message,error=false) {
+  const el = document.getElementById('pr-message');
+  el.textContent = message;
+  el.style.color = error ? 'var(--coral)' : 'var(--green)';
+}
+function renderPackingRules() {
+  getManagedPackingRules();
+  const kw = document.getElementById('pr-keywords');
+  if (!kw.children.length) {
+    kw.innerHTML = PACKING_RULE_KEYWORDS.map(k => '<label class="pr-option"><input type="checkbox" name="pr-option" value="'+k+'">'+k+'</label>').join('');
+    const filter = document.getElementById('pr-filter');
+    for (const k of PACKING_RULE_KEYWORDS) filter.add(new Option(k,k));
+  }
+  const products = [...new Set(managedPackingRows.map(r=>r.product))].sort((a,b)=>a.localeCompare(b,'ko'));
+  const options = document.getElementById('pr-products');
+  options.replaceChildren(...products.map(p=>new Option(p,p)));
+  const query = document.getElementById('pr-search').value.trim().toLowerCase().replace(/\s/g,'');
+  const filter = document.getElementById('pr-filter').value;
+  const shown = managedPackingRows.map((r,i)=>({r,i})).filter(({r})=>
+     r.product.toLowerCase().replace(/\s/g,'').includes(query) &&
+     (filter==='all'||(filter==='base'?!r.keys.length:r.keys.includes(filter))))
+    .sort((a,b)=>a.r.product.localeCompare(b.r.product,'ko')||a.r.keys.length-b.r.keys.length||a.r.keys.join().localeCompare(b.r.keys.join()));
+  document.getElementById('pr-count').textContent = products.length+'개 상품 / '+managedPackingRows.length+'개 기준 · 검색 결과 '+shown.length+'개';
+  document.getElementById('pr-storage').textContent = packingStorageStatus;
+  document.getElementById('pr-body').innerHTML = shown.map(({r,i})=>
+    '<tr><td style="font-weight:600">'+escapeHtml(r.product)+'</td><td>'+escapeHtml(r.keys.join(' + ')||'기본')+'</td><td style="font-weight:700">'+r.qty+'개</td><td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="editPackingRule('+i+')">수정</button> <button class="btn btn-ghost btn-sm" onclick="deletePackingRule('+i+')">삭제</button></td></tr>'
+  ).join('') || '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">검색 결과가 없습니다.</td></tr>';
+}
+function resetPackingRuleForm() {
+  packingRuleEditIndex = null;
+  document.getElementById('pr-form').reset();
+  document.getElementById('pr-form-title').textContent = '패킹 기준 추가';
+  document.getElementById('pr-submit').textContent = '+ 기준 추가';
+  document.getElementById('pr-cancel').style.display = 'none';
+  packingRuleMessage('');
+}
+function submitPackingRule() {
+  getManagedPackingRules();
+  try {
+    const row = {
+      product:document.getElementById('pr-product').value,
+      keys:[...document.querySelectorAll('#pr-keywords input:checked')].map(e=>e.value),
+      qty:document.getElementById('pr-qty').value
+    };
+    const next = managedPackingRows.slice();
+    const editing = packingRuleEditIndex !== null;
+    if (editing) next[packingRuleEditIndex] = row; else next.push(row);
+    commitPackingRules(next);
+    resetPackingRuleForm();
+    renderPackingRules();
+    packingRuleMessage(editing ? '기준 수정 완료' : '기준 추가 완료');
+  } catch(err) { packingRuleMessage(err.message,true); }
+}
+function editPackingRule(i) {
+  const r = managedPackingRows[i];
+  if (!r) return;
+  packingRuleEditIndex = i;
+  document.getElementById('pr-product').value = r.product;
+  document.getElementById('pr-qty').value = r.qty;
+  document.querySelectorAll('#pr-keywords input').forEach(e=>e.checked=r.keys.includes(e.value));
+  document.getElementById('pr-form-title').textContent = '패킹 기준 수정';
+  document.getElementById('pr-submit').textContent = '수정 저장';
+  document.getElementById('pr-cancel').style.display = 'inline-flex';
+  packingRuleMessage('');
+  document.getElementById('pr-form').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function deletePackingRule(i) {
+  const r = managedPackingRows[i];
+  if (!r || !confirm(r.product+' / '+(r.keys.join(' + ')||'기본')+' 기준을 삭제할까요?')) return;
+  try {
+    commitPackingRules(managedPackingRows.filter((_,idx)=>idx!==i));
+    resetPackingRuleForm(); renderPackingRules(); packingRuleMessage('기준 삭제 완료');
+  } catch(err) { packingRuleMessage(err.message,true); }
+}
+function exportPackingRules() {
+  getManagedPackingRules();
+  const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,rows:managedPackingRows},null,2)],{type:'application/json'}));
+  const a=document.createElement('a'); a.href=url; a.download='REALCOCO_패킹수량_백업_'+easyAdminToday().replace(/-/g,'')+'.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importPackingRules(input) {
+  const file=input.files[0]; if (!file) return;
+  try {
+    const data=JSON.parse(await file.text());
+    if (data.version!==1) throw new Error('지원하지 않는 백업 형식');
+    const rows=validatePackingRuleRows(data.rows);
+    if (!confirm('현재 등록 기준을 백업의 '+rows.length+'개 기준으로 교체할까요?')) return;
+    commitPackingRules(rows); resetPackingRuleForm(); renderPackingRules(); packingRuleMessage('백업 불러오기 완료');
+  } catch(err) { packingRuleMessage('불러오기 실패: '+err.message,true); }
+  finally { input.value=''; }
 }
 
 function handlePackingFileSelect(file) {
@@ -1757,9 +1928,7 @@ function handlePackingFileSelect(file) {
       PACKING_STATE.fileName = file.name;
       const wb = XLSX.read(data, { type: 'array', cellStyles: true, sheetStubs: true });
 
-      const {name: foundBoxSheetName, rules} = readPackingRules(wb);
-      PACKING_STATE.boxDict = rules;
-      if (!foundBoxSheetName) showToast('⚠️ 두 번째 패킹 기준 시트가 없습니다. 상품 전용 기준 또는 기본 수량 적용', 'warn');
+      PACKING_STATE.boxDict = getManagedPackingRules();
 
       // ── list(2) 시트에서 발송 레코드 ──
       const listSheet = wb.Sheets['list (2)'];
@@ -1802,7 +1971,7 @@ function handlePackingFileSelect(file) {
       const rowsEl   = document.getElementById('packing-file-rows');
       if (infoEl)  { infoEl.style.display = 'flex'; }
       if (nameEl)  nameEl.textContent = file.name;
-      if (rowsEl)  rowsEl.textContent = `SKU ${PACKING_STATE.records.length}개 · 박스당수량 ${Object.keys(PACKING_STATE.boxDict).length}종 (${foundBoxSheetName || '시트없음'} 기준)`;
+      if (rowsEl)  rowsEl.textContent = `SKU ${PACKING_STATE.records.length}개 · 박스당수량 ${Object.keys(PACKING_STATE.boxDict).length}종 (프로그램 등록 기준)`;
 
       // 숨겨진 상태면 보이게
       const uploadArea = document.getElementById('packing-upload-area');
@@ -1852,7 +2021,7 @@ function buildPackingData() {
       SKU: r.SKU || '', 바코드: r.바코드 || '',
       시즌: r.시즌 || 'ALL', 공장명: r.공장명 || ''
     }));
-    getBoxSize = (prod, opt) => resolvePackingSize(PACKING_STATE.boxDict, prod, opt);
+    getBoxSize = (prod, opt) => resolvePackingSize(getManagedPackingRules(), prod, opt);
   } else if (STATE.computed && STATE.computed.filter(r => r.shipQty > 0).length > 0) {
     // 발송추천 탭에서 계산된 결과 활용
     sourceRecords = STATE.computed.filter(r => r.shipQty > 0).map(r => ({
@@ -1861,7 +2030,7 @@ function buildPackingData() {
       SKU: r['SKU번호'] || r['SKU'] || '', 바코드: r['상품바코드번호'] || r['바코드'] || '',
       시즌: r['시즌 속성'] || r['시즌'] || 'ALL', 공장명: r['공장상품명/옵션정보'] || ''
     }));
-    getBoxSize = (prod, opt) => resolvePackingSize(STATE.packing, prod, opt);
+    getBoxSize = (prod, opt) => resolvePackingSize(getManagedPackingRules(), prod, opt);
   } else {
     return { singleBoxes: [], comboBoxes: [] };
   }
@@ -1981,7 +2150,9 @@ function renderPackingList() {
     return;
   }
 
-  const { singleBoxes, comboBoxes } = buildPackingData();
+  let singleBoxes, comboBoxes;
+  try { ({singleBoxes,comboBoxes}=buildPackingData()); }
+  catch(err) { el.innerHTML = '<div class="card" style="color:var(--coral)">'+escapeHtml(err.message)+' <button class="btn btn-outline btn-sm" onclick="switchTab(\'packing-rules\')">패킹 수량 확인</button></div>'; return; }
   if (!singleBoxes.length && !comboBoxes.length) {
     el.innerHTML = '<div class="empty"><div class="empty-emoji">📦</div>발송 수량이 있는 SKU가 없습니다</div>';
     return;
@@ -1993,7 +2164,11 @@ function renderPackingList() {
   const totalQty   = singleBoxes.reduce((s, b) => s + b.qty, 0)
                    + comboBoxes.reduce((s, b) => s + b.items.reduce((ss, it) => ss + it.qty, 0), 0);
 
+  const registry = getManagedPackingRules();
+  const missing = [...new Set((PACKING_STATE.records.length?PACKING_STATE.records:STATE.computed.filter(r=>r.shipQty>0).map(r=>({product:r.name,option:r.option})))
+    .filter(r=>isPackingRuleMissing(registry,r.product,r.option)).map(r=>r.product))];
   let html = `
+    ${missing.length?'<div class="card" style="color:var(--coral);font-size:12px">미등록 기준 '+missing.length+'종: '+missing.map(escapeHtml).join(', ')+' · 기존 기본값 20개 적용 중. 실제 최대 수량을 확인하세요. <button class="btn btn-outline btn-sm" onclick="switchTab(\'packing-rules\')">기준 추가</button></div>':''}
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px">
       <div class="card" style="padding:14px 16px;margin:0">
         <div class="card-title">총 박스 수</div>
