@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>REALCOCO · AI PBR Management System | Packing v2026.12.02.1</title>
+<title>REALCOCO · AI PBR Management System | Packing DEMO v2026.12.16.1</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -1676,6 +1676,8 @@ const PACKING_STATE = {
   datePrefix: '',   // 날짜 prefix (ex: '06월01')
   origFile:   null, // 원본 Uint8Array
   fileName:   '',
+  easyAdminSource: null, // 원본 list (2) 데이터 (재고 출고 전용)
+  easyAdminDate: '',
 };
 
 function handlePackingFileDrop(e) {
@@ -1745,6 +1747,8 @@ function resolvePackingSize(rules, product, option) {
 
 function handlePackingFileSelect(file) {
   if (!file) return;
+  PACKING_STATE.easyAdminSource = null;
+  PACKING_STATE.easyAdminDate = '';
   const reader = new FileReader();
   reader.onload = e => {
     try {
@@ -1804,8 +1808,11 @@ function handlePackingFileSelect(file) {
       const uploadArea = document.getElementById('packing-upload-area');
       if (uploadArea) uploadArea.style.borderColor = 'var(--green)';
 
+      PACKING_STATE.easyAdminSource = {raw, sheet: listSheet};
+      PACKING_STATE.easyAdminDate = easyAdminToday();
       renderPackingList();
     } catch(err) {
+      PACKING_STATE.easyAdminSource = null;
       showToast('❌ 파일 파싱 실패: ' + err.message, 'error');
     }
   };
@@ -1818,6 +1825,8 @@ function clearPackingFile() {
   PACKING_STATE.datePrefix = '';
   PACKING_STATE.origFile = null;
   PACKING_STATE.fileName = '';
+  PACKING_STATE.easyAdminSource = null;
+  PACKING_STATE.easyAdminDate = '';
   const infoEl = document.getElementById('packing-file-info');
   if (infoEl) infoEl.style.display = 'none';
   const uploadArea = document.getElementById('packing-upload-area');
@@ -2003,8 +2012,14 @@ function renderPackingList() {
         <div style="font-size:24px;font-weight:700;color:var(--mustard)">${comboBoxes.length}박스</div>
       </div>
     </div>
-    <div style="display:flex;gap:10px;margin-bottom:20px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px">
       <button class="btn btn-coral" onclick="downloadPackingExcel()">📥 패키지 파일 다운로드</button>
+      ${PACKING_STATE.easyAdminSource ? `
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600">출고일
+          <input type="date" id="easy-admin-date" value="${PACKING_STATE.easyAdminDate}" onchange="PACKING_STATE.easyAdminDate=this.value" style="border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit">
+        </label>
+        <button class="btn" style="background:var(--navy);color:#fff" onclick="downloadEasyAdminExcel()">📥 이지어드민 재고 출고 파일 다운로드</button>
+      ` : ''}
       <button class="btn" style="background:var(--green);color:#fff" onclick="downloadPackingJson()">💾 패킹 데이터 JSON 저장</button>
       <span style="font-size:11px;color:var(--muted);align-self:center">JSON 저장 후 파이썬 스크립트로 양식 완벽 유지 파일 생성 가능</span>
     </div>
@@ -2071,6 +2086,69 @@ function renderPackingList() {
   el.innerHTML = html;
 }
 
+
+// 이지어드민 재고 출고 — 패킹 전 업로드 원본 D/H열의 순서와 행 단위 유지
+function easyAdminToday() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(new Date());
+  const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+  return p.year + '-' + p.month + '-' + p.day;
+}
+
+function buildEasyAdminRows(source, date, records) {
+  if (!source) throw new Error('패킹리스트 원본을 업로드해주세요.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('출고일을 선택해주세요.');
+  const parsed = new Date(date + 'T00:00:00Z');
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10) !== date) {
+    throw new Error('출고일이 올바르지 않습니다.');
+  }
+  const memo = date.slice(2).replace(/-/g, '') + ' 직진발송';
+  const rows = [['바코드', '작업수량', '재고메모']];
+  const {raw, sheet} = source;
+  let total = 0;
+  for (let i = 7; i < raw.length; i++) {
+    const row = raw[i];
+    if (row[0] != null && String(row[0]).trim()) continue; // 패키지명 헤더
+    const qtyValue = row[7];
+    if (qtyValue == null || String(qtyValue).trim() === '') continue;
+    const qty = Number(qtyValue);
+    if (qty === 0) continue;
+    if (!Number.isSafeInteger(qty) || qty < 0) throw new Error((i+1) + '행 H열 작업수량 오류');
+    if (!String(row[4] ?? '').trim()) throw new Error((i+1) + '행 상품명이 누락되었습니다.');
+    const value = row[3];
+    // 바코드는 항상 문자열로 기록. 숫자형 셀의 0 채움 표시도 보존한다.
+    let barcode = String(value ?? '').trim();
+    const cell = sheet['D' + (i + 1)];
+    if (typeof value === 'number') {
+      if (!Number.isSafeInteger(value) || value < 0) throw new Error((i+1) + '행 D열 바코드 오류');
+      if (cell && /^\d+$/.test(cell.w || '')) barcode = cell.w;
+    }
+    if (!barcode) throw new Error((i+1) + '행 D열 바코드가 누락되었습니다.');
+    rows.push([barcode, qty, memo]);
+    total += qty;
+  }
+  if (rows.length === 1) throw new Error('출고 수량이 없습니다.');
+  if (rows.length - 1 !== records.length || total !== records.reduce((sum, r) => sum + r.qty,0)) {
+    throw new Error('패킹리스트와 출고 수량이 일치하지 않습니다.');
+  }
+  return rows;
+}
+
+function downloadEasyAdminExcel() {
+  try {
+    const date = document.getElementById('easy-admin-date')?.value || PACKING_STATE.easyAdminDate;
+    const rows = buildEasyAdminRows(PACKING_STATE.easyAdminSource, date, PACKING_STATE.records);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{wch:20}, {wch:10}, {wch:24}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    XLSX.writeFile(wb, '직진_이지어드민_재고출고_' + date.replace(/-/g,'') + '.xlsx');
+    showToast('✓ 이지어드민 재고 출고 파일 다운로드 (' + (rows.length - 1) + '행)', 'success');
+  } catch (err) {
+    showToast('❌ 이지어드민 파일 생성 실패: ' + err.message, 'error');
+  }
+}
 
 function downloadPackingJson() {
   const { singleBoxes, comboBoxes } = buildPackingData();
