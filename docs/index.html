@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.12</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.13</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -2194,11 +2194,93 @@ function packingEasyControls(){
     <input type="date" id="easy-admin-date" value="${escapeHtml(PACKING_STATE.easyAdminDate)}" onchange="if(this.value){PACKING_STATE.easyAdminDate=this.value;if(PACKING_STATE.sourceKind==='direct')renderPackingList();}" style="border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit">
   </label><button class="btn" style="background:var(--navy);color:#fff" onclick="downloadEasyAdminExcel()">📥 이지어드민 전체 출고 파일 (${total.toLocaleString()}개)</button>`;
 }
+let packingMissingGroups=[],quickPackingTarget=null,quickPackingSaving=false;
+function groupMissingPackingRecords(records){
+  const groups=new Map();
+  for(const r of records){
+    const product=String(r.product??'').trim();
+    const keys=PACKING_RULE_KEYWORDS.filter(k=>packingOptionKeys(r.option).includes(k));
+    const key=JSON.stringify([product,keys]);
+    let g=groups.get(key);
+    if(!g){g={product,keys,options:[],qty:0,recordCount:0};groups.set(key,g);}
+    const option=String(r.option??'');
+    if(!g.options.includes(option))g.options.push(option);
+    g.qty+=r.qty;g.recordCount++;
+  }
+  return [...groups.values()];
+}
+function prepareQuickPackingRules(rows,target,keys,qty){
+  const current=compilePackingRules(rows);
+  if(!target.product||!target.options.some(o=>isPackingRuleMissing(current,target.product,o)))
+    throw new Error('이미 다른 직원이 해당 기준을 등록했습니다. 최신 패킹 결과를 확인해주세요.');
+  if(keys.some(k=>!target.keys.includes(k)))throw new Error('선택한 키워드가 해당 미등록 옵션에 포함되지 않습니다.');
+  const next=validatePackingRuleRows([...rows,{product:target.product,keys,qty}]);
+  const dict=compilePackingRules(next);
+  if(target.options.some(o=>isPackingRuleMissing(dict,target.product,o)))throw new Error('선택한 조건으로 해당 상품의 패킹 기준을 적용할 수 없습니다.');
+  return next;
+}
+function quickPackingDialog(){
+  let d=document.getElementById('quick-packing-dialog');
+  if(d)return d;
+  d=document.createElement('dialog');d.id='quick-packing-dialog';
+  d.setAttribute('aria-labelledby','quick-packing-title');
+  d.style.cssText='width:min(480px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0003';
+  d.innerHTML='<h2 id="quick-packing-title" style="font-size:19px;margin:0 0 14px">패킹 기준 등록</h2>'
+    +'<form id="quick-packing-form" style="display:grid;gap:12px">'
+    +'<div><label style="font-weight:600;font-size:12px">제품명</label><div id="quick-packing-product" style="font-size:16px;font-weight:700;overflow-wrap:anywhere"></div></div>'
+    +'<div><label style="font-weight:600;font-size:12px">미등록 옵션</label><div id="quick-packing-options" style="font-size:12px;max-height:100px;overflow:auto;white-space:pre-line;overflow-wrap:anywhere"></div></div>'
+    +'<fieldset style="border:0;padding:0;margin:0"><legend style="font-size:12px;font-weight:600;margin-bottom:6px">옵션 키워드</legend><div id="quick-packing-keys" style="display:flex;gap:6px;flex-wrap:wrap"></div><div style="color:var(--muted);font-size:12px;margin-top:5px">감지된 키워드는 미리 선택됩니다. 모두 해제하면 기본 기준으로 등록됩니다.</div></fieldset>'
+    +'<label style="font-size:12px;font-weight:600" for="quick-packing-qty">박스당 최대 패킹 수량</label><input type="number" min="1" step="1" required inputmode="numeric" id="quick-packing-qty" class="pr-field" placeholder="수량 입력">'
+    +'<p id="quick-packing-message" role="status" style="font-size:12px;margin:0;color:var(--coral)"></p>'
+    +'<div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn btn-outline" id="quick-packing-cancel">취소</button><button type="submit" id="quick-packing-submit" class="btn btn-coral">등록 및 패킹 반영</button></div>'
+    +'</form>';
+  document.body.appendChild(d);
+  d.querySelector('#quick-packing-form').addEventListener('submit',e=>{e.preventDefault();submitQuickPackingRule();});
+  d.querySelector('#quick-packing-cancel').addEventListener('click',()=>{if(!quickPackingSaving)d.close();});
+  d.addEventListener('cancel',e=>{if(quickPackingSaving)e.preventDefault();});
+  d.addEventListener('close',()=>{quickPackingTarget=null;});
+  return d;
+}
+function openQuickPackingRule(index){
+  if(!TEAM.ready||TEAM.saving)return;
+  const g=packingMissingGroups[index];
+  if(!g)return;
+  const d=quickPackingDialog();
+  quickPackingTarget={...g,keys:g.keys.slice(),options:g.options.slice(),epoch:TEAM.epoch};
+  d.querySelector('#quick-packing-product').textContent=g.product;
+  d.querySelector('#quick-packing-options').textContent=g.options.map(o=>o||'기본').join('\n')+' ('+g.recordCount+'행 · '+g.qty+'개)';
+  d.querySelector('#quick-packing-keys').innerHTML=PACKING_RULE_KEYWORDS.map(k=>'<label class="pr-option"><input type="checkbox" value="'+k+'" '+(g.keys.includes(k)?'checked':'disabled')+'>'+k+'</label>').join('');
+  d.querySelector('#quick-packing-qty').value='';
+  d.querySelector('#quick-packing-message').textContent='';
+  d.querySelector('#quick-packing-submit').disabled=false;
+  d.querySelector('#quick-packing-cancel').disabled=false;
+  if(!d.open)d.showModal();
+  d.querySelector('#quick-packing-qty').focus();
+}
+async function submitQuickPackingRule(){
+  const d=document.getElementById('quick-packing-dialog'),target=quickPackingTarget;
+  if(!d||!target||quickPackingSaving)return;
+  const msg=d.querySelector('#quick-packing-message'),submit=d.querySelector('#quick-packing-submit'),cancel=d.querySelector('#quick-packing-cancel');
+  try{
+    getManagedPackingRules();
+    if(target.epoch!==TEAM.epoch)throw new Error('로그인 세션이 변경되었습니다. 다시 등록해주세요.');
+    const qty=d.querySelector('#quick-packing-qty').value;
+    const keys=[...d.querySelectorAll('#quick-packing-keys input:checked')].map(e=>e.value);
+    const next=prepareQuickPackingRules(managedPackingRows,target,keys,qty);
+    quickPackingSaving=true;submit.disabled=true;cancel.disabled=true;msg.textContent='공용 기준 저장 중…';
+    await commitPackingRules(next);
+    if(d.open)d.close();
+    // teamApply rebuilds the existing upload without requiring another file selection.
+    showToast('패킹 기준 등록 완료 · 공용 DB 및 현재 패킹리스트 반영','success');
+  }catch(err){msg.textContent=err.message||'패킹 기준 등록 실패';}
+  finally{quickPackingSaving=false;submit.disabled=false;cancel.disabled=false;}
+}
 function packingMissingWarning(records){
+  packingMissingGroups=groupMissingPackingRecords(records);
   if(!records.length)return '';
   const total=records.reduce((n,r)=>n+r.qty,0);
-  const items=records.map(r=>escapeHtml(r.product+' / '+(r.option||'기본')+' · '+r.qty+'개'));
-  return '<div class="card" role="alert" style="background:#FFF3E2;color:#9A4F02;font-size:13px;line-height:1.65"><b>⚠ 미등록 패킹 기준 '+records.length+'행 · '+total.toLocaleString()+'개 패킹 제외</b><br>아래 패킹리스트에는 등록된 상품만 표시됩니다. 이지어드민 파일은 미등록 상품도 포함한 전체 출고 수량입니다.<br><details><summary>미등록 상품 확인</summary>'+items.join('<br>')+'</details><button class="btn btn-outline btn-sm" onclick="switchTab(\'packing-rules\')">패킹 수량 등록</button></div>';
+  const items=packingMissingGroups.map((g,i)=>'<tr><td><b>'+escapeHtml(g.product)+'</b><div style="font-size:11px;color:var(--muted);overflow-wrap:anywhere">'+g.options.map(o=>escapeHtml(o||'기본')).join('<br>')+'</div></td><td>'+escapeHtml(g.keys.join(' + ')||'기본')+'</td><td>'+g.qty.toLocaleString()+'개</td><td><button type="button" class="btn btn-outline btn-sm" onclick="openQuickPackingRule('+i+')">기준 등록</button></td></tr>').join('');
+  return '<div class="card" role="alert" style="background:#FFF3E2;color:#9A4F02;font-size:13px;line-height:1.65"><b>⚠ 미등록 패킹 기준 '+records.length+'행 · '+total.toLocaleString()+'개 패킹 제외</b><br>등록하면 현재 패킹리스트에 즉시 반영됩니다. 이지어드민 파일은 미등록 상품도 포함한 전체 출고 수량입니다.<details open><summary style="cursor:pointer;font-weight:600">미등록 상품 및 패킹 기준 등록 ('+packingMissingGroups.length+'개 조건)</summary><div style="max-height:340px;overflow:auto;margin-top:8px"><table class="pr-table"><thead><tr><th>상품 / 옵션</th><th>감지 키워드</th><th>발송 수량</th><th>등록</th></tr></thead><tbody>'+items+'</tbody></table></div></details></div>';
 }
 
 function renderPackingList() {
@@ -4300,7 +4382,7 @@ function teamGate(ready,msg=''){
   TEAM.ready=ready;document.getElementById('team-auth-gate').style.display=ready?'none':'flex';
   document.getElementById('team-logout').style.display=ready?'block':'none';
   teamStatus(msg);
-  if(!ready){managedPackingRows=null;managedPackingDict=null;STATE.packing={};PACKING_STATE.boxDict={};}
+  if(!ready){const dialog=document.getElementById('quick-packing-dialog');if(dialog?.open)dialog.close();quickPackingTarget=null;managedPackingRows=null;managedPackingDict=null;STATE.packing={};PACKING_STATE.boxDict={};}
 }
 function teamApply(snapshot,remote){
   const revision=Number(snapshot.revision);
