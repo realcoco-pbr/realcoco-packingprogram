@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.15</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.16</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -2047,6 +2047,40 @@ function clearPackingFile() {
 // ============================================================
 // 패킹리스트 계산 & 렌더링
 // ============================================================
+// 업로드 양식에 카테고리 열이 없으므로 고유 상품명의 실제 품목 단어로 분류한다.
+function packingCategory(product){
+  const name=String(product??'').normalize('NFKC').replace(/\[[^\]]*\]|\([^)]*\)/g,'').replace(/\s+/g,'');
+  const patterns=[
+    ['세트','세트',/세트|셋업|SET$/gi],
+    ['원피스','원피스',/원피스|드레스|점프수트|점프슈트|오버롤/g],
+    ['아우터','상의',/후드집업|가디건|카디건|자켓|재킷|점퍼|잠바|패딩|무스탕|코트|야상|블루종|바람막이|아노락/g],
+    ['티셔츠','상의',/티셔츠|반팔티|긴팔티|7부티|5부티|폴라티|크롭티|슬리브리스티|T-SHIRT|TSHIRT/gi],
+    ['맨투맨·후드','상의',/맨투맨|후드티|후드티셔츠|반집업|스웻셔츠|스웨트셔츠/g],
+    ['니트','상의',/니트|스웨터|풀오버/g],
+    ['셔츠','상의',/셔츠|남방/g],
+    ['블라우스','상의',/블라우스|블라우즈/g],
+    ['나시·조끼','상의',/나시|뷔스티에|조끼|베스트|튜브탑|튜브톱|탱크탑|탱크톱|슬리브리스|브라탑|홀터탑/g],
+    ['팬츠','하의',/팬츠|슬랙스|치마바지|반바지|청바지|바지|레깅스|데님진|데님$/g],
+    ['스커트','하의',/스커트|치마/g],
+    ['가방','가방',/숄더백|토트백|크로스백|백팩|가방|파우치/g],
+    ['신발','신발',/스니커즈|로퍼|부츠|샌들|슬리퍼|구두|운동화|플랫슈즈/g],
+    ['잡화','잡화',/목도리|머플러|스카프|벨트|양말|모자|장갑|귀걸이|목걸이|헤어핀/g]
+  ];
+  let best=null;
+  for(const [category,family,re] of patterns){
+    for(const m of name.matchAll(re)){
+      const end=m.index+m[0].length;
+      // 품목 끝단을 우선하되, 겹치는 단어(티셔츠/셔츠)는 더 긴 표현을 선택한다.
+      if(!best||end>best.end||(end===best.end&&m[0].length>best.length))
+        best={category,family,end,length:m[0].length};
+    }
+  }
+  // 셋업과 원피스는 다른 상·하의와 섞지 않는다.
+  if(best?.category==='세트'||best?.category==='원피스')return {category:best.category,family:best.family,key:best.category};
+  if(best)return {category:best.category,family:best.family,key:best.category};
+  // 품목이 명확하지 않으면 임의로 상·하의에 넣지 않고 동일 상품끼리만 묶는다.
+  return {category:'미분류',family:'미분류',key:'미분류:'+name};
+}
 function buildPackingData() {
   // PACKING_STATE(독립 업로드) 우선, 없으면 STATE.computed(발송추천) 기반
 
@@ -2085,14 +2119,14 @@ function buildPackingData() {
   sourceRecords=eligibleRecords;
   const singleBoxes = [];
   const leftoverItems = [];
-  // Exact fraction comparison: mixed boxes must never exceed 100%.
+  // 합포장 한도는 정확히 95%; 단품 한도 100%는 기존 그대로 유지.
   function capacityFits(items) {
     let numerator = 0n, denominator = 1n;
     for (const item of items) {
       const d = BigInt(item.boxSize), n = BigInt(item.qty);
       numerator = numerator * d + n * denominator;
       denominator *= d;
-      if (numerator > denominator) return false;
+      if (100n * numerator > 95n * denominator) return false;
       let a = numerator, b = denominator;
       while (b) { const t = a % b; a = b; b = t; }
       numerator /= a; denominator /= a;
@@ -2133,24 +2167,64 @@ function buildPackingData() {
     else if(rest > 0)leftoverItems.push({product:prod,option:opt,qty:rest,boxSize,pct:rest/boxSize*100,rec});
   });
 
-  // 합포장: 점유율 큰 것부터 100% 이하로 묶기
-  const comboBoxes = [];
-  leftoverItems.sort((a, b) => b.pct - a.pct);
-  let remaining = [...leftoverItems];
-  while (remaining.length > 0) {
-    const box = { items: [], totalPct: 0 };
-    const unused = [];
-    remaining.forEach(item => {
-      if (capacityFits([...box.items, item])) {
-        box.items.push(item);
-        box.totalPct += item.pct;
-      } else {
-        unused.push(item);
-      }
-    });
-    comboBoxes.push(box);
-    remaining = unused;
+  // 1차: 동일 품목끼리 점유율이 높은 잔량부터 95% 이하로 구성한다.
+  const byCategory = new Map();
+  for(const item of leftoverItems){
+    item.category=packingCategory(item.product);
+    if(!byCategory.has(item.category.key))byCategory.set(item.category.key,[]);
+    byCategory.get(item.category.key).push(item);
   }
+  const comboBoxes = [];
+  for(const items of byCategory.values()){
+    items.sort((a,b)=>b.pct-a.pct);
+    const boxes=[];
+    for(const item of items){
+      let box=boxes.find(b=>capacityFits([...b.items,item]));
+      if(!box){box={items:[],totalPct:0,family:item.category.family,key:item.category.key};boxes.push(box);}
+      box.items.push(item);
+      box.totalPct+=item.pct;
+    }
+    comboBoxes.push(...boxes);
+  }
+
+  // 2차: 동일 품목에서 남은 박스끼리 상의/하의 내부에서만 병합.
+  // 박스 수를 실제로 줄일 수 있을 때만 품목 간 합포장으로 전환한다.
+  for(const family of ['상의','하의']){
+    const candidates=comboBoxes.filter(b=>b.family===family);
+    let changed=true;
+    while(changed){
+      changed=false;
+      const active=candidates.filter(b=>b.items.length).sort((a,b)=>a.totalPct-b.totalPct);
+      for(const donor of active){
+        const targets=active.filter(b=>b!==donor);
+        const whole=targets.filter(b=>capacityFits([...b.items,...donor.items])).sort((a,b)=>b.totalPct-a.totalPct)[0];
+        if(whole){
+          whole.items.push(...donor.items);
+          whole.totalPct=whole.items.reduce((n,x)=>n+x.pct,0);
+          donor.items=[];donor.totalPct=0;changed=true;break;
+        }
+        // 한 박스에 다 안 들어갈 경우, 가장 작은 박스의 잔량 전체를
+        // 다른 기존 박스에 나눠 넣을 수 있는지 검토. 일부 이동만 가능한 경우는 유지.
+        const trial=new Map(targets.map(b=>[b,b.items.slice()]));
+        let possible=true;
+        for(const item of [...donor.items].sort((a,b)=>b.pct-a.pct)){
+          const feasible=targets.filter(b=>capacityFits([...trial.get(b),item]));
+          feasible.sort((a,b)=>{
+            const same=x=>trial.get(x).every(it=>it.category.key===item.category.key)?1:0;
+            const sum=x=>trial.get(x).reduce((n,it)=>n+it.pct,0);
+            return same(b)-same(a)||sum(b)-sum(a);
+          });
+          if(!feasible.length){possible=false;break;}
+          trial.get(feasible[0]).push(item);
+        }
+        if(possible){
+          for(const [box,items] of trial){box.items=items;box.totalPct=items.reduce((n,x)=>n+x.pct,0);}
+          donor.items=[];donor.totalPct=0;changed=true;break;
+        }
+      }
+    }
+  }
+  for(let i=comboBoxes.length-1;i>=0;i--)if(!comboBoxes[i].items.length)comboBoxes.splice(i,1);
 
   // 남은 소량 상품 중 합포장 상대가 없는 것은 실제 단독 박스로 분류한다.
   // 기존 저점유 박스 교환은 불필요한 단품 분리를 만들 수 있어 적용하지 않는다.
@@ -2168,7 +2242,9 @@ function buildPackingData() {
   };
   singleBoxes.forEach(track);
   comboBoxes.forEach(box=>{
-    if(!capacityFits(box.items)||box.items.some(item=>5n*BigInt(item.qty)>=3n*BigInt(item.boxSize)))
+    const categoryKeys=new Set(box.items.map(item=>item.category.key)),families=new Set(box.items.map(item=>item.category.family));
+    const validGroup=categoryKeys.size===1||(families.size===1&&['상의','하의'].includes([...families][0]));
+    if(!validGroup||!capacityFits(box.items)||box.items.some(item=>5n*BigInt(item.qty)>=3n*BigInt(item.boxSize)))
       throw new Error('합포장 기준 위반');
     box.items.forEach(track);
   });
@@ -2352,7 +2428,7 @@ function renderPackingList() {
   });
 
   html += `</tbody></table>
-    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">합포장 <span style="font-weight:400;color:var(--muted)">(${comboBoxes.length}박스)</span></h3>
+    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">합포장 <span style="font-weight:400;color:var(--muted)">(${comboBoxes.length}박스 · 최대 95% · 동일 품목 우선)</span></h3>
     <table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead>
         <tr style="background:var(--cream)">
@@ -2373,7 +2449,7 @@ function renderPackingList() {
       const bg = comboRowCount % 2 === 0 ? '#fffdf5' : '#fff8e1';
       html += `<tr style="background:${bg}">`;
       if (ii === 0) {
-        html += `<td style="padding:6px 10px;text-align:center;border:1px solid var(--line);font-size:11px;color:var(--muted);vertical-align:top" rowspan="${box.items.length}">${pkgName}<br><span style="font-size:10px;color:var(--mustard);font-weight:600">${box.totalPct.toFixed(0)}%</span></td>`;
+        html += `<td style="padding:6px 10px;text-align:center;border:1px solid var(--line);font-size:11px;color:var(--muted);vertical-align:top" rowspan="${box.items.length}">${pkgName}<br><span style="font-size:10px;color:var(--mustard);font-weight:600">${box.totalPct.toFixed(0)}%</span><br><span style="font-size:10px;color:var(--muted)">${escapeHtml([...new Set(box.items.map(i=>i.category?.category||'미분류'))].join(' · '))}</span></td>`;
       }
       html += `
         <td style="padding:6px 10px;border:1px solid var(--line);font-weight:600">${item.product}</td>
