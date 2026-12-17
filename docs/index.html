@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.14</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.15</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -2114,21 +2114,17 @@ function buildPackingData() {
     const minSingle = Number((3n * BigInt(boxSize) + 4n) / 5n);
     let full = Math.floor(left / boxSize), rest = left % boxSize;
     const appendSingle = qty => singleBoxes.push({product:prod,option:opt,qty,boxSize,pct:qty/boxSize*100,rec});
-    // 잔량이 작더라도 최소한의 만박스 수량을 재분배하여
-    // 동일 SKU 박스들을 모두 60% 이상, 최대 100% 이하로 만들 수 있으면 단품으로 처리.
-    // 예: 3개 기준 10개 => 3 + 3 + 2 + 2.
-    const spare = boxSize - minSingle;
+    // 정상 만박스는 유지하고 잔량으로 합포장한다.
+    // 예외: 잔량이 딱 1개일 때 마지막 만박스 한 개와만 재분배하여
+    // 두 박스 모두 60% 이상이면 단품으로 통일한다 (3개 기준 10개 → 3+3+2+2).
     let balanced = [];
-    if (rest > 0 && rest < minSingle && spare > 0) {
-      const donors = Math.ceil((minSingle - rest) / spare);
-      if (donors <= full) {
-        const tail = donors * boxSize + rest;
-        const count = donors + 1, low = Math.floor(tail / count), extra = tail % count;
-        if (low >= minSingle && low + (extra > 0 ? 1 : 0) <= boxSize) {
-          full -= donors;
-          balanced = Array.from({length:count},(_,i)=>low+(i<extra?1:0));
-          rest = 0;
-        }
+    if(rest===1 && full>0 && rest<minSingle){
+      const tail = boxSize + rest;
+      const low = Math.floor(tail/2), high = tail-low;
+      if(low>=minSingle && high<=boxSize){
+        full--;
+        balanced=[high,low];
+        rest=0;
       }
     }
     for(let i=0;i<full;i++)appendSingle(boxSize);
