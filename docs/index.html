@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.13</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.14</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -2110,15 +2110,31 @@ function buildPackingData() {
         !Number.isSafeInteger(left) || left < 0) {
       throw new Error('잘못된 패킹 수량: ' + prod + ' / ' + opt);
     }
-    // 박스당 기준은 최대 적재량. 허용 오차 없음.
-    while (left >= boxSize) {
-      singleBoxes.push({ product: prod, option: opt, qty: boxSize, boxSize, pct: 100, rec });
-      left -= boxSize;
+    // 정확히 60% 이상(정수 수량으로 올림)인 단품은 합포장하지 않는다.
+    const minSingle = Number((3n * BigInt(boxSize) + 4n) / 5n);
+    let full = Math.floor(left / boxSize), rest = left % boxSize;
+    const appendSingle = qty => singleBoxes.push({product:prod,option:opt,qty,boxSize,pct:qty/boxSize*100,rec});
+    // 잔량이 작더라도 최소한의 만박스 수량을 재분배하여
+    // 동일 SKU 박스들을 모두 60% 이상, 최대 100% 이하로 만들 수 있으면 단품으로 처리.
+    // 예: 3개 기준 10개 => 3 + 3 + 2 + 2.
+    const spare = boxSize - minSingle;
+    let balanced = [];
+    if (rest > 0 && rest < minSingle && spare > 0) {
+      const donors = Math.ceil((minSingle - rest) / spare);
+      if (donors <= full) {
+        const tail = donors * boxSize + rest;
+        const count = donors + 1, low = Math.floor(tail / count), extra = tail % count;
+        if (low >= minSingle && low + (extra > 0 ? 1 : 0) <= boxSize) {
+          full -= donors;
+          balanced = Array.from({length:count},(_,i)=>low+(i<extra?1:0));
+          rest = 0;
+        }
+      }
     }
-    if (left > 0) {
-      leftoverItems.push({ product: prod, option: opt, qty: left,
-                           boxSize, pct: left / boxSize * 100, rec });
-    }
+    for(let i=0;i<full;i++)appendSingle(boxSize);
+    balanced.forEach(appendSingle);
+    if(rest >= minSingle)appendSingle(rest);
+    else if(rest > 0)leftoverItems.push({product:prod,option:opt,qty:rest,boxSize,pct:rest/boxSize*100,rec});
   });
 
   // 합포장: 점유율 큰 것부터 100% 이하로 묶기
@@ -2140,49 +2156,27 @@ function buildPackingData() {
     remaining = unused;
   }
 
-  // ── 2번 수정: 저점유 합포장 박스(50% 미만) 처리 ────────────
-  // 다른 합포장 박스에서 가장 큰 아이템을 단품박스로 빼고, 그 자리에 저점유 아이템들 합류
-  // → 최종적으로 저점유 합포장 박스 소멸, 단품박스 1개 추가
-  let swapChanged = true;
-  while (swapChanged) {
-    swapChanged = false;
-    for (let i = 0; i < comboBoxes.length; i++) {
-      const box = comboBoxes[i];
-      if (box.totalPct >= 50) continue;
-
-      let best = null;
-      for (let j = 0; j < comboBoxes.length; j++) {
-        if (j === i) continue;
-        const hbox = comboBoxes[j];
-        for (const item of hbox.items) {
-          if (capacityFits([...hbox.items.filter(x => x !== item), ...box.items])) {
-            if (!best || item.pct > best.item.pct) {
-              best = { j, item };
-            }
-          }
-        }
-      }
-
-      if (best) {
-        const hbox = comboBoxes[best.j];
-        const swap = best.item;
-        // hbox에서 swap 제거
-        hbox.items = hbox.items.filter(x => x !== swap);
-        hbox.totalPct = hbox.items.reduce((sum, item) => sum + item.pct, 0);
-        // hbox에 저점유 아이템들 추가
-        for (const it of box.items) {
-          hbox.items.push(it);
-          hbox.totalPct += it.pct;
-        }
-        // swap → 단품박스로 이동
-        singleBoxes.push(swap);
-        // 저점유 박스 제거
-        comboBoxes.splice(i, 1);
-        swapChanged = true;
-        break;
-      }
+  // 남은 소량 상품 중 합포장 상대가 없는 것은 실제 단독 박스로 분류한다.
+  // 기존 저점유 박스 교환은 불필요한 단품 분리를 만들 수 있어 적용하지 않는다.
+  for(let i=comboBoxes.length-1;i>=0;i--){
+    if(comboBoxes[i].items.length===1){
+      singleBoxes.push(comboBoxes[i].items[0]);
+      comboBoxes.splice(i,1);
     }
   }
+  // 수량 보존 및 용량 검증: 업로드 행마다 출고량을 정확히 보존한다.
+  const packed=new Map();
+  const track=item=>{
+    if(item.qty<=0||item.qty>item.boxSize)throw new Error('박스 최대 수량 초과: '+item.product);
+    packed.set(item.rec,(packed.get(item.rec)||0)+item.qty);
+  };
+  singleBoxes.forEach(track);
+  comboBoxes.forEach(box=>{
+    if(!capacityFits(box.items)||box.items.some(item=>5n*BigInt(item.qty)>=3n*BigInt(item.boxSize)))
+      throw new Error('합포장 기준 위반');
+    box.items.forEach(track);
+  });
+  if(sourceRecords.some(rec=>(packed.get(rec)||0)!==rec.qty))throw new Error('패킹 결과와 원본 출고 수량 불일치');
 
   return { singleBoxes, comboBoxes,eligibleRecords,excludedRecords };
 }
