@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.17.17</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.18.18</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -1719,6 +1719,8 @@ function downloadFilled() {
 // ============================================================
 // 패킹리스트 검품방식은 원본의 지그재그 지정값과 무관하게 Standard로 고정.
 const PACKING_INSPECTION_MODE = '패션-Standard';
+// 공장상품명/옵션정보의 단독 하이픈은 미입력으로 처리한다.
+function packingFactoryName(value){return value==null||String(value).trim()===''||String(value).trim()==='-'?'':value;}
 const PACKING_STATE = {
   records:    [],   // 패킹 파일에서 파싱한 레코드 [{product,option,qty,SKU,바코드,검품방식,시즌,공장명}]
   boxDict:    {},   // 상품명 → 기본 수량 및 옵션별 수량
@@ -1941,7 +1943,7 @@ function parseDirectPacking(raw,sheet){
     const barcode=packingDirectId(row[4],sheet['E'+(i+1)],i+1,'E');
     const product=String(row[7]??'').trim();
     if(!product)throw new Error((i+1)+'행 H열 상품명 누락');
-    records.push({product,option:String(row[8]??'').trim(),qty,SKU,바코드:barcode,시즌:String(row[9]??'').trim()||'ALL',검품방식:PACKING_INSPECTION_MODE,공장명:factoryCol>=0?String(row[factoryCol]??'').trim():'',sourceRow:i+1});
+    records.push({product,option:String(row[8]??'').trim(),qty,SKU,바코드:barcode,시즌:String(row[9]??'').trim()||'ALL',검품방식:PACKING_INSPECTION_MODE,공장명:packingFactoryName(factoryCol>=0?String(row[factoryCol]??'').trim():''),sourceRow:i+1});
   }
   return records;
 }
@@ -1996,7 +1998,7 @@ function handlePackingFileSelect(file) {
             SKU:      row[2] || '',
             바코드:   row[3] || '',
             시즌:     row[6] ? String(row[6]).trim() : 'ALL',
-            공장명:   row[8] || '',
+            공장명:   packingFactoryName(row[8]),
           });
         }
       }
@@ -2092,7 +2094,7 @@ function buildPackingData() {
       product: r.product, option: r.option, qty: r.qty,
       검품방식: PACKING_INSPECTION_MODE,
       SKU: r.SKU || '', 바코드: r.바코드 || '',
-      시즌: r.시즌 || 'ALL', 공장명: r.공장명 || ''
+      시즌: r.시즌 || 'ALL', 공장명: packingFactoryName(r.공장명)
     }));
     getBoxSize = (prod, opt) => resolvePackingSize(getManagedPackingRules(), prod, opt);
   } else if (STATE.computed && STATE.computed.filter(r => r.shipQty > 0).length > 0) {
@@ -2101,7 +2103,7 @@ function buildPackingData() {
       product: r.name || r.sku?.['상품명'] || '', option: r.option || r.sku?.['옵션정보'] || '', qty: r.shipQty,
       검품방식: PACKING_INSPECTION_MODE,
       SKU: r['SKU번호'] || r['SKU'] || '', 바코드: r['상품바코드번호'] || r['바코드'] || '',
-      시즌: r['시즌 속성'] || r['시즌'] || 'ALL', 공장명: r['공장상품명/옵션정보'] || ''
+      시즌: r['시즌 속성'] || r['시즌'] || 'ALL', 공장명: packingFactoryName(r['공장상품명/옵션정보'])
     }));
     getBoxSize = (prod, opt) => resolvePackingSize(getManagedPackingRules(), prod, opt);
   } else {
@@ -2550,7 +2552,7 @@ function downloadPackingJson() {
       product: b.product, option: b.option, qty: b.qty, boxSize: b.boxSize,
       검품방식: PACKING_INSPECTION_MODE,
       SKU: b.rec.SKU || '', 바코드: b.rec.바코드 || '',
-      시즌: b.rec.시즌 || 'ALL', 공장명: b.rec.공장명 || ''
+      시즌: b.rec.시즌 || 'ALL', 공장명: packingFactoryName(b.rec.공장명)
     })),
     comboBoxes: comboBoxes.map((box, ci) => ({
       boxNum: singleBoxes.length + ci + 1,
@@ -2560,7 +2562,7 @@ function downloadPackingJson() {
         product: item.product, option: item.option, qty: item.qty, pct: Math.round(item.pct),
         검품방식: PACKING_INSPECTION_MODE,
         SKU: item.rec.SKU || '', 바코드: item.rec.바코드 || '',
-        시즌: item.rec.시즌 || 'ALL', 공장명: item.rec.공장명 || ''
+        시즌: item.rec.시즌 || 'ALL', 공장명: packingFactoryName(item.rec.공장명)
       }))
     }))
   };
@@ -2585,7 +2587,7 @@ function directPackingRows(singleBoxes,comboBoxes,prefix){
     const r=b.rec||{};
     const sku=Number(r.SKU);
     if(!Number.isSafeInteger(sku)||sku<=0||!r.바코드)throw new Error('패킹 SKU/바코드 확인: '+b.product);
-    rows.push([prefix+'_'+String(num).padStart(2,'0')+'(화물)',PACKING_INSPECTION_MODE,sku,String(r.바코드),b.product,b.option||'',r.시즌||'ALL',b.qty,r.공장명||'']);
+    rows.push([prefix+'_'+String(num).padStart(2,'0')+'(화물)',PACKING_INSPECTION_MODE,sku,String(r.바코드),b.product,b.option||'',r.시즌||'ALL',b.qty,packingFactoryName(r.공장명)||null]);
   };
   singleBoxes.forEach((b,i)=>add(b,i+1));
   comboBoxes.forEach((box,i)=>box.items.forEach(b=>add(b,singleBoxes.length+i+1)));
@@ -2722,7 +2724,7 @@ function downloadPackingExcel() {
           const rec = b.rec || {};
           newRowsXml += makeRow(rowNum++, [pkg, PACKING_INSPECTION_MODE,
             rec.SKU||'', rec.바코드||'', b.product, b.option||'',
-            rec.시즌||'ALL', b.qty, rec.공장명||'']);
+            rec.시즌||'ALL', b.qty, packingFactoryName(rec.공장명)]);
         });
 
         comboBoxes.forEach((box, ci) => {
@@ -2731,7 +2733,7 @@ function downloadPackingExcel() {
             const rec = item.rec || {};
             newRowsXml += makeRow(rowNum++, [pkg, PACKING_INSPECTION_MODE,
               rec.SKU||'', rec.바코드||'', item.product, item.option||'',
-              rec.시즌||'ALL', item.qty, rec.공장명||'']);
+              rec.시즌||'ALL', item.qty, packingFactoryName(rec.공장명)]);
           });
         });
 
