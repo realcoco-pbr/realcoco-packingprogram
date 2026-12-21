@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.21.21</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.21.22</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -2150,11 +2150,11 @@ function buildPackingData() {
   sourceRecords=eligibleRecords;
   const singleBoxes = [];
   const leftoverItems = [];
-  // 동일 상품명 + 동일 기준 수량의 옵션 혼합만 100%, 다른 상품/용량 혼합은 95%.
+  // 동일 상품명 + 동일 기준 수량의 옵션 혼합만 100%, 다른 상품/용량 혼합은 90%.
   const sameProductKey=item=>JSON.stringify([String(item.product??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase(),item.boxSize]);
   const sameProductBox=items=>items.length>0&&String(items[0].product??'').trim()!==''&&items.every(item=>sameProductKey(item)===sameProductKey(items[0]));
   function capacityFits(items) {
-    const limit=sameProductBox(items)?100n:95n;
+    const limit=sameProductBox(items)?100n:90n;
     let numerator = 0n, denominator = 1n;
     for (const item of items) {
       const d = BigInt(item.boxSize), n = BigInt(item.qty);
@@ -2201,7 +2201,7 @@ function buildPackingData() {
     else if(rest > 0)leftoverItems.push({product:prod,option:opt,qty:rest,boxSize,pct:rest/boxSize*100,rec});
   });
 
-  // 동일 상품의 잔량끼리 먼저 조합해 95%를 초과하여 채울 수 있는 박스를 확보한다.
+  // 동일 상품의 잔량끼리 먼저 조합해 90%를 초과하여 채울 수 있는 박스를 확보한다.
   // 그 외 잔량은 기존 품목별 합포장 단계에 남겨 박스 절감 기회를 유지한다.
   const byProduct=new Map(), reserved=new Set(), comboBoxes=[];
   for(const item of leftoverItems){
@@ -2220,7 +2220,7 @@ function buildPackingData() {
     }
     for(const bin of bins){
       const qty=bin.items.reduce((sum,item)=>sum+BigInt(item.qty),0n);
-      if(bin.items.length>1&&sameProductBox(bin.items)&&100n*qty>95n*BigInt(bin.items[0].boxSize)){
+      if(bin.items.length>1&&sameProductBox(bin.items)&&100n*qty>90n*BigInt(bin.items[0].boxSize)){
         comboBoxes.push(bin);bin.items.forEach(item=>reserved.add(item));
       }
     }
@@ -2248,7 +2248,7 @@ function buildPackingData() {
   // 2차: 동일 품목에서 남은 박스끼리 상의/하의 내부에서만 병합.
   // 박스 수를 실제로 줄일 수 있을 때만 품목 간 합포장으로 전환한다.
   for(const family of ['상의','하의']){
-    const candidates=comboBoxes.filter(b=>b.family===family&&!b.items.some(item=>reserved.has(item))&&!(sameProductBox(b.items)&&100n*b.items.reduce((sum,item)=>sum+BigInt(item.qty),0n)>95n*BigInt(b.items[0].boxSize)));
+    const candidates=comboBoxes.filter(b=>b.family===family&&!b.items.some(item=>reserved.has(item))&&!(sameProductBox(b.items)&&100n*b.items.reduce((sum,item)=>sum+BigInt(item.qty),0n)>90n*BigInt(b.items[0].boxSize)));
     let changed=true;
     while(changed){
       changed=false;
@@ -2486,7 +2486,7 @@ function renderPackingList() {
   });
 
   html += `</tbody></table>
-    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">합포장 <span style="font-weight:400;color:var(--muted)">(${comboBoxes.length}박스 · 동일 상품·동일 기준 100% / 그 외 95%)</span></h3>
+    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">합포장 <span style="font-weight:400;color:var(--muted)">(${comboBoxes.length}박스 · 동일 상품·동일 기준 100% / 그 외 90%)</span></h3>
     <table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead>
         <tr style="background:var(--cream)">
