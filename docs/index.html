@@ -16,7 +16,7 @@ const teamEmailLink=(()=>{
   return null;
 })();
 </script>
-<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.21.19</title>
+<title>REALCOCO · AI PBR Management System | Packing TEAM · v2026.12.21.20</title>
 <!-- ========== PWA 아이콘 & 홈화면 설정 ========== -->
 <!-- 브라우저 탭 + 데스크톱 Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDY2ODQ1Ii8+CjxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjYzk1NDJlIi8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI2EzNmIxZSIvPgo8L2xpbmVhckdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTA4IiBmaWxsPSJ1cmwoI2JnKSIvPgo8dGV4dCB4PSIyNTYiIHk9IjMyMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsJ1RpbWVzIE5ldyBSb21hbicsc2VyaWYiIGZvbnQtc2l6ZT0iMjQ4IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmFmNmVlIiBsZXR0ZXItc3BhY2luZz0iLTEyIj5SQzwvdGV4dD4KPGNpcmNsZSBjeD0iNDA4IiBjeT0iMTMyIiByPSI3IiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjg1Ii8+Cjx0ZXh0IHg9IjI1NiIgeT0iNDAyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjZmFmNmVlIiBvcGFjaXR5PSIwLjc1IiBsZXR0ZXItc3BhY2luZz0iNCI+QUkgUEJSPC90ZXh0Pgo8L3N2Zz4="/>
@@ -1936,61 +1936,24 @@ function packingObjectProductIds(r){
 }
 // 포장 완료 후 박스 자체를 이동한다. 단품/합포장 구성 및 수량은 수정하지 않는다.
 function orderedPackingBoxes(singleBoxes,comboBoxes){
-  const boxes=[...singleBoxes.map(box=>({box,items:[box],type:'single'})),...comboBoxes.map(box=>({box,items:box.items,type:'combo'}))];
   const parents=new Map();
   const root=k=>{if(!parents.has(k))parents.set(k,k);let p=k;while(parents.get(p)!==p)p=parents.get(p);while(k!==p){const next=parents.get(k);parents.set(k,p);k=next;}return p;};
   const canon=v=>String(v??'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
   const valid=v=>v&&v!=='-';
   const keys=item=>[['name',canon(item.product)],['code',canon(item.rec?.productCode)],['number',canon(item.rec?.productNumber)],['sku',canon(item.rec?.SKU)]].filter(([,v])=>valid(v)).map(([t,v])=>t+':'+v);
   const itemRoot=new Map();
-  for(const entry of boxes)for(const item of entry.items){const ks=keys(item);if(!ks.length)continue;const a=root(ks[0]);for(const k of ks.slice(1))parents.set(root(k),a);itemRoot.set(item,ks[0]);}
-  const pure=new Map(), blocks=[];
-  boxes.forEach((entry,index)=>{
-    const groups=[...new Set(entry.items.map(item=>itemRoot.has(item)?root(itemRoot.get(item)):'unknown:'+index))];
-    if(groups.length===1&&pure.has(groups[0])){pure.get(groups[0]).entries.push(entry);return;}
-    const block={groups,entries:[entry],index};
-    if(groups.length===1)pure.set(groups[0],block);
-    blocks.push(block);
+  // 단독 박스만 상품명/실제 상품코드/상품번호 기준으로 그룹화한다.
+  for(const item of singleBoxes){const ks=keys(item);if(!ks.length)continue;const a=root(ks[0]);for(const k of ks.slice(1))parents.set(root(k),a);itemRoot.set(item,ks[0]);}
+  const groups=new Map();
+  singleBoxes.forEach((item,index)=>{
+    const group=itemRoot.has(item)?root(itemRoot.get(item)):'unknown:'+index;
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push({box:item,items:[item],type:'single'});
   });
-  // 공통 상품이 있는 박스 블록끼리 연결하고, 연결 묶음 안에서 연속 번호의 끊김을 최소화한다.
-  const byGroup=new Map();
-  for(const block of blocks)for(const g of block.groups){if(!byGroup.has(g))byGroup.set(g,[]);byGroup.get(g).push(block);}
-  const visited=new Set(),out=[];
-  for(const first of blocks){
-    if(visited.has(first))continue;
-    const component=[first];visited.add(first);
-    const seenGroups=new Set();
-    for(let i=0;i<component.length;i++)for(const g of component[i].groups){
-      if(seenGroups.has(g))continue;seenGroups.add(g);
-      for(const b of byGroup.get(g))if(!visited.has(b)){visited.add(b);component.push(b);}
-    }
-    component.sort((a,b)=>a.index-b.index);
-    const degree=b=>b.groups.reduce((n,g)=>n+byGroup.get(g).length-1,0);
-    const seeds=component.length<=24?component:[...new Set([component[0],...component.slice().sort((a,b)=>degree(a)-degree(b)||a.index-b.index).slice(0,11)])];
-    let bestOrder=null,bestBreaks=Infinity,bestGap=Infinity;
-    for(const seed of seeds){
-      const remaining=component.filter(b=>b!==seed),trial=[seed];
-      let previous=seed.groups;
-      while(remaining.length){
-        let best=0,bestOverlap=-1,bestPure=-1;
-        for(let i=0;i<remaining.length;i++){
-          const b=remaining[i],overlap=b.groups.filter(g=>previous.includes(g)).length,isPure=b.groups.length===1?1:0;
-          if(overlap>bestOverlap||(overlap===bestOverlap&&overlap>0&&isPure>bestPure)){best=i;bestOverlap=overlap;bestPure=isPure;}
-        }
-        const [chosen]=remaining.splice(best,1);trial.push(chosen);previous=chosen.groups;
-      }
-      // 같은 상품의 번호 구간이 끊기는 횟수, 그 사이 박스 수 순으로 평가.
-      let breaks=0,gap=0,pos=0;const last=new Map();
-      for(const block of trial){
-        for(const g of block.groups){if(last.has(g)&&last.get(g)!==pos-1){breaks++;gap+=pos-last.get(g)-1;}last.set(g,pos+block.entries.length-1);}
-        pos+=block.entries.length;
-      }
-      if(breaks<bestBreaks||(breaks===bestBreaks&&gap<bestGap)){bestOrder=trial;bestBreaks=breaks;bestGap=gap;}
-      if(bestBreaks===0)break;
-    }
-    for(const block of bestOrder)out.push(...block.entries);
-  }
-  return out.map((entry,i)=>({...entry,num:i+1}));
+  const ordered=[...groups.values()].flat();
+  // 합포장 박스는 기존 구성, 내부 행 순서 및 박스 순서를 그대로 유지해 맨 뒤에 추가한다.
+  ordered.push(...comboBoxes.map(box=>({box,items:box.items,type:'combo'})));
+  return ordered.map((entry,i)=>({...entry,num:i+1}));
 }
 function parseDirectPacking(raw,sheet){
   const h=(raw[0]||[]).map(packingHeader);
@@ -2470,28 +2433,66 @@ function renderPackingList() {
       <button class="btn" style="background:var(--green);color:#fff" onclick="downloadPackingJson()">💾 ${partial?'등록 상품만 JSON 저장':'패킹 데이터 JSON 저장'}</button>
       <span style="font-size:11px;color:var(--muted);align-self:center">JSON 저장 후 파이썬 스크립트로 양식 완벽 유지 파일 생성 가능</span>
     </div>
-    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">박스번호 순서 <span style="font-weight:400;color:var(--muted)">(동일 상품 우선 · 합포장 최대 95%)</span></h3>
+    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">단품박스 <span style="font-weight:400;color:var(--muted)">(${singleBoxes.length}박스 · 동일 상품 연속 배치)</span></h3>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:24px">
+      <thead>
+        <tr style="background:var(--cream)">
+          <th style="padding:7px 10px;text-align:center;border:1px solid var(--line);width:80px">박스번호</th>
+          <th style="padding:7px 10px;text-align:left;border:1px solid var(--line)">상품명</th>
+          <th style="padding:7px 10px;text-align:left;border:1px solid var(--line)">옵션</th>
+          <th style="padding:7px 10px;text-align:right;border:1px solid var(--line);width:70px">수량</th>
+          <th style="padding:7px 10px;text-align:center;border:1px solid var(--line);width:70px">박스당</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+  orderedPackingBoxes(singleBoxes,[]).forEach(({box:b,num}, i) => {
+    const bg = i % 2 === 0 ? '#ffffff' : '#fafafa';
+    const pkgName = `${datePrefix}_${String(num).padStart(2,'0')}(화물)`;
+    html += `<tr style="background:${bg}">
+      <td style="padding:6px 10px;text-align:center;border:1px solid var(--line);font-size:11px;color:var(--muted)">${pkgName}</td>
+      <td style="padding:6px 10px;border:1px solid var(--line);font-weight:600">${escapeHtml(b.product)}</td>
+      <td style="padding:6px 10px;border:1px solid var(--line)">${escapeHtml(b.option || '-')}</td>
+      <td style="padding:6px 10px;text-align:right;border:1px solid var(--line);font-weight:700">${b.qty}개</td>
+      <td style="padding:6px 10px;text-align:center;border:1px solid var(--line);color:var(--muted)">${b.boxSize}개</td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>
+    <h3 style="font-size:13px;font-weight:700;margin:0 0 10px;color:var(--navy)">합포장 <span style="font-weight:400;color:var(--muted)">(${comboBoxes.length}박스 · 최대 95% · 동일 품목 우선)</span></h3>
     <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead><tr style="background:var(--cream)">
-        <th style="padding:7px 10px;text-align:center;border:1px solid var(--line);width:100px">박스번호</th>
-        <th style="padding:7px 10px;text-align:left;border:1px solid var(--line)">상품명</th>
-        <th style="padding:7px 10px;text-align:left;border:1px solid var(--line)">옵션</th>
-        <th style="padding:7px 10px;text-align:right;border:1px solid var(--line);width:70px">수량</th>
-        <th style="padding:7px 10px;text-align:center;border:1px solid var(--line);width:90px">박스당 / 점유율</th>
-      </tr></thead><tbody>`;
-  orderedPackingBoxes(singleBoxes,comboBoxes).forEach(entry=>{
-    const mixed=entry.type==='combo', pkgName=`${datePrefix}_${String(entry.num).padStart(2,'0')}(화물)`;
-    const bg=mixed?(entry.num%2?'#fffdf5':'#fff8e1'):(entry.num%2?'#ffffff':'#fafafa');
-    entry.items.forEach((item,ii)=>{
-      html+=`<tr style="background:${bg}">`;
-      if(ii===0)html+=`<td rowspan="${entry.items.length}" style="padding:6px 10px;text-align:center;border:1px solid var(--line);font-size:11px;color:var(--muted);vertical-align:top">${escapeHtml(pkgName)}<br><span style="font-weight:600;color:${mixed?'var(--mustard)':'var(--green)'}">${mixed?'합포장 '+entry.box.totalPct.toFixed(0)+'%':'단품'}</span></td>`;
-      html+=`<td style="padding:6px 10px;border:1px solid var(--line);font-weight:600">${escapeHtml(item.product)}</td>
-        <td style="padding:6px 10px;border:1px solid var(--line)">${escapeHtml(item.option||'-')}</td>
+      <thead>
+        <tr style="background:var(--cream)">
+          <th style="padding:7px 10px;text-align:center;border:1px solid var(--line);width:80px">박스번호</th>
+          <th style="padding:7px 10px;text-align:left;border:1px solid var(--line)">상품명</th>
+          <th style="padding:7px 10px;text-align:left;border:1px solid var(--line)">옵션</th>
+          <th style="padding:7px 10px;text-align:right;border:1px solid var(--line);width:70px">수량</th>
+          <th style="padding:7px 10px;text-align:center;border:1px solid var(--line);width:70px">점유율</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+  let comboRowCount = 0;
+  comboBoxes.forEach((box, ci) => {
+    const boxNum = singleBoxes.length + ci + 1;
+    const pkgName = `${datePrefix}_${String(boxNum).padStart(2,'0')}(화물)`;
+    box.items.forEach((item, ii) => {
+      const bg = comboRowCount % 2 === 0 ? '#fffdf5' : '#fff8e1';
+      html += `<tr style="background:${bg}">`;
+      if (ii === 0) {
+        html += `<td style="padding:6px 10px;text-align:center;border:1px solid var(--line);font-size:11px;color:var(--muted);vertical-align:top" rowspan="${box.items.length}">${pkgName}<br><span style="font-size:10px;color:var(--mustard);font-weight:600">${box.totalPct.toFixed(0)}%</span><br><span style="font-size:10px;color:var(--muted)">${escapeHtml([...new Set(box.items.map(i=>i.category?.category||'미분류'))].join(' · '))}</span></td>`;
+      }
+      html += `
+        <td style="padding:6px 10px;border:1px solid var(--line);font-weight:600">${escapeHtml(item.product)}</td>
+        <td style="padding:6px 10px;border:1px solid var(--line)">${escapeHtml(item.option || '-')}</td>
         <td style="padding:6px 10px;text-align:right;border:1px solid var(--line);font-weight:700">${item.qty}개</td>
-        <td style="padding:6px 10px;text-align:center;border:1px solid var(--line);color:var(--muted)">${mixed?item.pct.toFixed(0)+'%':item.boxSize+'개'}</td></tr>`;
+        <td style="padding:6px 10px;text-align:center;border:1px solid var(--line);color:var(--muted)">${item.pct.toFixed(0)}%</td>
+      </tr>`;
+      comboRowCount++;
     });
   });
-  html+='</tbody></table>';
+
+  html += `</tbody></table>`;
   el.innerHTML = html;
 }
 
